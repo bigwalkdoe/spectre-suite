@@ -110,12 +110,21 @@ async def test_list_decisions(client: httpx.AsyncClient) -> None:
 
 
 async def test_config_roundtrip(client: httpx.AsyncClient) -> None:
-    resp = await client.put("/api/config/test_key?value=test_value")
+    resp = await client.put("/api/config/app_timeout?value=30")
     assert resp.status_code == 200
 
-    resp = await client.get("/api/config/test_key")
+    resp = await client.get("/api/config/app_timeout")
     assert resp.status_code == 200
-    assert resp.json()["value"] == "test_value"
+    assert resp.json()["value"] == "30"
+
+
+async def test_config_secret_key_redacted(client: httpx.AsyncClient) -> None:
+    resp = await client.put("/api/config/api_key?value=supersecretvalue")
+    assert resp.status_code == 200
+
+    resp = await client.get("/api/config/api_key")
+    assert resp.status_code == 200
+    assert resp.json()["value"] == "[REDACTED]"
 
 
 async def test_config_not_found(client: httpx.AsyncClient) -> None:
@@ -126,7 +135,10 @@ async def test_config_not_found(client: httpx.AsyncClient) -> None:
 async def test_workflow_history(client: httpx.AsyncClient) -> None:
     resp = await client.get("/api/workflows/history")
     assert resp.status_code == 200
-    assert isinstance(resp.json(), list)
+    data = resp.json()
+    assert data["ok"] is True
+    assert "runs" in data
+    assert isinstance(data["runs"], list)
 
 
 # ── Authentication ────────────────────────────────────────────────────────────
@@ -199,3 +211,32 @@ async def test_dashboard_has_no_python_lint_directives(client: httpx.AsyncClient
     assert resp.status_code == 200
     assert "noqa" not in resp.text
     assert "apiFetch('/api/system/status')" in resp.text
+
+
+# ── Suite API surface required by the spectre-mcp bridge (suite 1.1.1 prep) ──
+
+
+async def test_monitoring_health_returns_envelope(client: httpx.AsyncClient) -> None:
+    resp = await client.get("/api/monitoring/health")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["ok"] is True
+    assert "metrics" in data and "thresholds" in data
+
+
+async def test_version_reports_api_surface_030(client: httpx.AsyncClient) -> None:
+    resp = await client.get("/api/version")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["api"] == "0.3.0"
+
+
+async def test_control_plane_actions_group_filter(client: httpx.AsyncClient) -> None:
+    resp = await client.get("/api/control-plane/actions?group=backups")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "count" in data and "actions" in data
+    assert data["count"] == len(data["actions"])
+    for job in data["actions"]:
+        assert job["group"] == "backups"
+    assert data["count"] > 0

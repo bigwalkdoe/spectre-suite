@@ -167,9 +167,15 @@ def register(app, verify_api_key):
         return build_overview()
 
     @router.get("/actions")
-    async def actions(_: bool = dep) -> dict[str, Any]:
+    async def actions(
+        group: str | None = None,
+        include_runs: bool = True,
+        _: bool = Depends(verify_api_key),
+    ) -> dict[str, Any]:
         items = []
         for j in registry.JOBS:
+            if group and j.group != group:
+                continue
             items.append({
                 "name": j.name,
                 "group": j.group,
@@ -182,7 +188,99 @@ def register(app, verify_api_key):
                 "schedule_hint": j.schedule_hint,
                 "replaces": list(j.replaces),
             })
-        return {"count": len(items), "actions": items}
+        growth = None
+        if include_runs:
+            try:
+                from spectre.dispatch.retention import record_growth
+
+                growth = record_growth()
+            except Exception:  # noqa: BLE001 - dashboard must degrade gracefully
+                growth = None
+        out = []
+        for item in items:
+            row = dict(item)
+            if growth is not None:
+                row["runs"] = growth.get(item["name"], 0)
+            out.append(row)
+        return {"count": len(out), "actions": out}
+
+    @router.get("/actions/{job}")
+    async def action_show(job: str, _: bool = Depends(verify_api_key)) -> dict[str, Any]:
+        """Return one action's registry entry, resolved path, and provenance."""
+        try:
+            j = registry.get_job(job)
+        except KeyError:
+            raise HTTPException(status_code=404, detail=f"Unknown job '{job}'") from None
+        try:
+            resolved = resolve(j)
+        except DispatchError as e:
+            raise HTTPException(status_code=e.exit_code, detail=str(e)) from None
+        return {
+            "ok": True,
+            "job": j.name,
+            "summary": j.summary,
+            "group": j.group,
+            "action": j.action,
+            "sudo": j.sudo,
+            "mutates": j.mutates,
+            "timeout": j.timeout,
+            "concurrency": j.concurrency,
+            "schedule_hint": j.schedule_hint,
+            "replaces": list(j.replaces),
+            "resolved": str(resolved.path),
+            "commit": resolved.git_commit,
+            "dirty": resolved.git_dirty,
+        }
+
+    @router.get("/verify")
+    async def actions_verify(_: bool = Depends(verify_api_key)) -> dict[str, Any]:
+        """Preflight the registry, actions on disk, and host schedulers."""
+        inventory = verify.read_host_inventory()
+        findings = verify.verify(inventory)
+        counts = {code: 0 for code in verify.ALL_CODES}
+        for finding in findings:
+            counts[finding.code] += 1
+        blocking = [f for f in findings if f.code in verify.BLOCKING_CODES]
+        return {
+            "ok": True,
+            "actions_root": str(_actions_root()),
+            "registry_jobs": len(registry.JOBS),
+            "unreadable": list(inventory.unreadable),
+            "counts": counts,
+            "blocking_count": len(blocking),
+            "findings": [{"code": f.code, "detail": f.detail} for f in findings],
+            "verdict": "no blocking findings" if not blocking else f"{len(blocking)} blocking finding(s)",
+        }
+
+    @router.get("/runs")
+    async def control_plane_runs(
+        limit: int = 25,
+        job: str | None = None,
+        _: bool = Depends(verify_api_key),
+    ) -> dict[str, Any]:
+        """Recent dispatch run records, optionally filtered by job."""
+        from spectre.memory.db import recent_runs
+
+        rows = recent_runs(limit=limit, job=job)
+        out = []
+        for r in rows:
+            started_at = getattr(r, "started_at", None)
+            out.append(
+                {
+                    "id": getattr(r, "id", None),
+                    "action": getattr(r, "action", None),
+                    "agent": getattr(r, "agent", None),
+                    "status": getattr(r, "status", None),
+                    "trigger": getattr(r, "trigger", None),
+                    "duration_ms": getattr(r, "duration_ms", None),
+                    "exit_code": getattr(r, "exit_code", None),
+                    "git_commit": getattr(r, "git_commit", None),
+                    "git_dirty": getattr(r, "git_dirty", None),
+                    "started_at": (started_at.isoformat() if started_at is not None else None),
+                    "stderr_tail": (getattr(r, "stderr_tail", None) or "")[:400] or None,
+                }
+            )
+        return {"ok": True, "count": len(out), "runs": out}
 
     @app.post("/api/control-plane/actions/{job}/run")
     async def run_job(job: str, _: bool = Depends(verify_api_key)):

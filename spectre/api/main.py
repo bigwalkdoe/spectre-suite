@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import secrets
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -17,6 +18,7 @@ from fastapi.security import APIKeyHeader
 from spectre.config.settings import load_settings
 from spectre.core.kernel import Kernel
 from spectre.core.service_bus import ServiceBus
+from spectre.dispatch.envelope import truncate_output
 from spectre.memory.db import (
     Configuration,
     get_configuration,
@@ -51,6 +53,37 @@ def _allowed_workflow_roots() -> list[Path]:
     if not raw:
         return [p.resolve() for p in DEFAULT_WORKFLOW_ROOTS]
     return [Path(p).expanduser().resolve() for p in raw.split(os.pathsep) if p.strip()]
+
+
+_SECRET_KEY_TOKENS = ("key", "token", "secret", "password")
+_REDACTED = "[REDACTED]"
+
+
+def _redact_keys(value: Any) -> tuple[Any, bool]:
+    """Redact values whose key looks secret-bearing; returns (value, changed)."""
+    if isinstance(value, dict):
+        out: dict[str, Any] = {}
+        changed = False
+        for key, item in value.items():
+            if any(tok in str(key).lower() for tok in _SECRET_KEY_TOKENS):
+                out[key] = _REDACTED
+                changed = True
+            else:
+                new_item, item_changed = _redact_keys(item)
+                if item_changed:
+                    changed = True
+                out[key] = new_item
+        return out, changed
+    if isinstance(value, (list, tuple)):
+        out_list: list[Any] = []
+        changed = False
+        for item in value:
+            new_item, item_changed = _redact_keys(item)
+            if item_changed:
+                changed = True
+            out_list.append(new_item)
+        return (tuple(out_list) if isinstance(value, tuple) else out_list), changed
+    return value, False
 
 
 def _resolve_workflow_dir(directory: str) -> Path:
@@ -173,19 +206,40 @@ async def run_workflow(name: str, _: bool = Depends(verify_api_key)) -> dict[str
 
 
 @app.get("/api/workflows/history")
-async def workflow_history(limit: int = 50, _: bool = Depends(verify_api_key)) -> list[dict[str, Any]]:
-    """Get workflow run history."""
-    runs = get_workflow_runs(limit=limit)
-    return [
-        {
-            "id": r.id,
-            "timestamp": r.timestamp.isoformat(),
-            "workflow": r.workflow,
-            "status": r.status,
-            "duration_ms": r.duration_ms,
-        }
-        for r in runs
-    ]
+async def workflow_history(
+    limit: int = 50,
+    workflow: str | None = None,
+    _: bool = Depends(verify_api_key),
+) -> dict[str, Any]:
+    """Get workflow run history, optionally filtered, with parsed details."""
+    from spectre.memory.db import get_workflow_runs as db_get_workflow_runs
+
+    runs = db_get_workflow_runs(workflow=workflow, limit=limit)
+    out = []
+    for r in runs:
+        details: Any = r.details
+        try:
+            parsed = json.loads(r.details)
+            details = parsed
+        except (ValueError, TypeError):
+            details = r.details
+        if isinstance(details, (dict, list)):
+            serialized_details: Any = details
+            if len(json.dumps(details, default=str)) > 16384:
+                serialized_details = truncate_output(json.dumps(details, default=str), 16384)
+        else:
+            serialized_details = details
+        out.append(
+            {
+                "id": r.id,
+                "timestamp": r.timestamp.isoformat(),
+                "workflow": r.workflow,
+                "status": r.status,
+                "duration_ms": r.duration_ms,
+                "details": serialized_details,
+            }
+        )
+    return {"ok": True, "count": len(out), "runs": out}
 
 
 @app.get("/api/workflows/definitions")
@@ -213,8 +267,28 @@ async def health_check(_: bool = Depends(verify_api_key)) -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/api/monitoring/health")
+async def monitoring_health(_: bool = Depends(verify_api_key)) -> dict[str, Any]:
+    """Run the monitoring agent's collect-metrics and check-thresholds actions."""
+    from spectre.core.agent import AgentContext
+    from spectre.core.service_bus import ServiceBus
+    from spectre.workflow_engine import engine as engine_mod
+
+    engine_mod._register_default_factories()
+    factory = engine_mod._AGENT_FACTORIES.get("monitoring")
+    if factory is None:
+        return {"ok": False, "status": "unknown_agent", "agent": "monitoring"}
+    agent = factory(config={}, context=AgentContext(service_bus=ServiceBus()))
+    agent.initialize()
+    try:
+        results = agent.execute(["collect-metrics", "check-thresholds"])
+    except Exception as exc:
+        return {"ok": False, "status": "error", "reason": str(exc)}
+    return {"ok": True, "metrics": results.get("collect-metrics"), "thresholds": results.get("check-thresholds")}
+
+
 @app.get("/api/version")
-async def get_version(_: bool = Depends(verify_api_key)) -> dict[str, str]:
+async def get_version(_: bool = Depends(verify_api_key)) -> dict[str, Any]:
     """Get Spectre version."""
     from importlib.metadata import PackageNotFoundError
     from importlib.metadata import version as get_version
@@ -223,7 +297,12 @@ async def get_version(_: bool = Depends(verify_api_key)) -> dict[str, str]:
         spectre_version = get_version("spectre")
     except PackageNotFoundError:
         spectre_version = "0.2.0-dev"
-    return {"version": spectre_version, "api": "0.2.0"}
+    return {
+        "version": spectre_version,
+        "api": "0.3.0",
+        "python": platform.python_version(),
+        "platform": f"{platform.system()} {platform.release()}",
+    }
 
 
 # ── Core ──────────────────────────────────────────────────────────────────────
@@ -296,22 +375,42 @@ async def get_events(
 
 
 @app.get("/api/schedule")
-async def list_schedule(_: bool = Depends(verify_api_key)) -> list[dict[str, Any]]:
-    """List all scheduled tasks."""
+async def list_schedule(_: bool = Depends(verify_api_key)) -> dict[str, Any]:
+    """List all scheduled tasks, from both the database and the settings store."""
     from sqlmodel import Session, select
 
     from spectre.memory.db import Configuration
     from spectre.memory.db import engine as db_engine
 
+    db_tasks: list[dict[str, Any]] = []
     with Session(db_engine) as session:
         config = session.exec(select(Configuration).where(Configuration.key == "scheduled_tasks")).first()
-        if not config:
-            return []
-        tasks = json.loads(config.value)
-        return [
-            {"name": name, "schedule": t["schedule"], "workflow": t["workflow"], "enabled": t.get("enabled", True)}
-            for name, t in tasks.items()
-        ]
+        if config is not None:
+            tasks = json.loads(config.value)
+            for name, task in tasks.items():
+                db_tasks.append(
+                    {
+                        "name": name,
+                        "schedule": task["schedule"],
+                        "workflow": task["workflow"],
+                        "enabled": task.get("enabled", True),
+                        "source": "database",
+                    }
+                )
+    settings = load_settings()
+    settings_tasks: list[dict[str, Any]] = []
+    for sched in settings.schedules:
+        settings_tasks.append(
+            {
+                "name": sched.name,
+                "schedule": sched.schedule,
+                "workflow": sched.workflow,
+                "enabled": sched.enabled,
+                "source": "settings",
+            }
+        )
+    combined = db_tasks + settings_tasks
+    return {"ok": True, "count": len(combined), "tasks": combined}
 
 
 @app.post("/api/schedule")
@@ -432,13 +531,31 @@ async def get_report(report_id: int, _: bool = Depends(verify_api_key)) -> dict[
 # ── Configuration ─────────────────────────────────────────────────────────────
 
 
+@app.get("/api/config")
+async def list_config(_: bool = Depends(verify_api_key)) -> dict[str, Any]:
+    """Get the redacted configuration settings."""
+    settings = load_settings()
+    data, key_changed = _redact_keys(settings.model_dump())
+    result: dict[str, Any] = {"ok": True, "settings": data}
+    if key_changed:
+        result["redacted"] = True
+    return result
+
+
 @app.get("/api/config/{key}")
 async def get_config(key: str, profile: str = "default", _: bool = Depends(verify_api_key)) -> dict[str, str]:
     """Get a configuration value."""
     value = get_configuration(key, profile)
     if value is None:
         raise HTTPException(404, f"Config '{key}' not found")
-    return {"key": key, "value": value, "profile": profile}
+    redacted_value: Any = value
+    redacted = False
+    for token in _SECRET_KEY_TOKENS:
+        if token in key.lower():
+            redacted_value = "[REDACTED]"
+            redacted = True
+            break
+    return {"key": key, "value": redacted_value, "profile": profile}
 
 
 @app.put("/api/config/{key}")
