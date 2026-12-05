@@ -1,0 +1,29 @@
+[Unit]
+Description=Spectre Suite API (FastAPI control plane on 127.0.0.1:8106)
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+# The API is the operator's remote surface: it serves requests and runs
+# ad-hoc jobs on demand. It is deliberately separate from spectre.service
+# (the always-on maintenance daemon). Run this as your user, not root:
+# sudo jobs are refused with HTTP 403 unless the process is root AND
+# SPECTRE_MCP_ALLOW_SUDO=1 is set.
+Environment=SPECTRE_API_KEY_FILE=%h/.config/spectre/spectre-api-key
+ExecStart=%h/.local/share/spectre-venv/bin/uvicorn spectre.api.main:app --host 127.0.0.1 --port 8106 --proxy-headers
+WorkingDirectory=%h/.config/spectre
+Restart=on-failure
+RestartSec=30
+StandardOutput=journal
+StandardError=journal
+
+# Security hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/.config/spectre
+PrivateTmp=yes
+
+[Install]
+WantedBy=default.target

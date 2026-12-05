@@ -169,7 +169,7 @@ def build_overview() -> dict[str, Any]:
 
 
 def _action_preview(job_obj: Any, resolved: Any) -> dict[str, Any]:
-    from spectre.mcp.policy import allow_mutations, allow_sudo, is_root
+    from spectre.api.policy import allow_mutations, allow_sudo, is_root
 
     return {
         "ok": False,
