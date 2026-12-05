@@ -15,6 +15,14 @@ All notable changes to the spectre-suite project will be documented in this file
 - Dashboard trends/reports: persisted global time-range behavior and improved report query/no-data alignment; cAdvisor enablement documented as tuned/opt-in due to prior CPU impact.
 - Documentation: updated dashboard/root docs and edge-hardening guidance for sharing profiles, ops workflows, and observability caveats.
 
+## [1.1.1] - 2026-12-05
+
+### Added
+- REST API surface for the `spectre-mcp` bridge: `GET /api/monitoring/health`, `GET /api/control-plane/actions` (with `group` and `include_runs`), `GET /api/control-plane/actions/{job}`, `GET /api/control-plane/verify`, `GET /api/control-plane/runs`, redacted `GET /api/config`, merged `GET /api/schedule`, workflow-history details/filter, and API-surface version `0.3.0`.
+
+### Changed
+- `POST /api/control-plane/actions/{job}/run` accepts a gated body (`confirm`, `args`, `timeout_seconds`, `trigger`) and runs off the event loop; sudo refusal is now HTTP 403.
+
 ## [1.0.0] - 2026-06-21
 
 ### Added
