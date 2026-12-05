@@ -7,6 +7,7 @@ unavailable so the dashboard can still render partial truth.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import time
@@ -16,15 +17,23 @@ from typing import Any
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
+from pydantic import BaseModel
 
 from spectre.dispatch import registry, verify
-from spectre.dispatch.lock import JobLock
 from spectre.dispatch.resolve import DispatchError, resolve
-from spectre.dispatch.runner import run_action
 from spectre.memory.db import init_db, save_run
 
 router = APIRouter(prefix="/api/control-plane", tags=["control-plane"])
+
+
+class ActionRunRequest(BaseModel):
+    """Body for POST /api/control-plane/actions/{job}/run (confirm-gated)."""
+
+    confirm: bool = False
+    args: list[str] | None = None
+    timeout_seconds: int | None = None
+    trigger: str = "cli"
 
 
 def _utc_now() -> str:
@@ -159,6 +168,45 @@ def build_overview() -> dict[str, Any]:
     }
 
 
+def _action_preview(job_obj: Any, resolved: Any) -> dict[str, Any]:
+    from spectre.mcp.policy import allow_mutations, allow_sudo, is_root
+
+    return {
+        "ok": False,
+        "status": "confirmation_required",
+        "job": job_obj.name,
+        "summary": job_obj.summary,
+        "group": job_obj.group,
+        "sudo": job_obj.sudo,
+        "mutates": job_obj.mutates,
+        "timeout": job_obj.timeout,
+        "concurrency": job_obj.concurrency,
+        "schedule_hint": job_obj.schedule_hint,
+        "replaces": list(job_obj.replaces),
+        "resolved": str(resolved.path) if resolved is not None else None,
+        "commit": resolved.git_commit if resolved is not None else None,
+        "dirty": resolved.git_dirty if resolved is not None else None,
+        "gates": {
+            "mutations_enabled": allow_mutations(),
+            "sudo_enabled": allow_sudo(),
+            "root": is_root(),
+        },
+        "reason": "confirm=true is required before this call may execute",
+    }
+
+
+def _execute_action(job_obj: Any, resolved: Any, args: list[str] | None, timeout: int, trigger: str) -> Any:
+    from spectre.dispatch.lock import JobLock, LockUnavailable
+    from spectre.dispatch.runner import run_action
+    from spectre.memory.db import init_db, save_run
+
+    with JobLock(job_obj):
+        outcome = run_action(resolved, args or [], trigger, timeout=timeout)
+    init_db()
+    save_run(outcome.envelope)
+    return outcome
+
+
 def register(app, verify_api_key):
     dep = Depends(verify_api_key)
 
@@ -283,28 +331,39 @@ def register(app, verify_api_key):
         return {"ok": True, "count": len(out), "runs": out}
 
     @app.post("/api/control-plane/actions/{job}/run")
-    async def run_job(job: str, _: bool = Depends(verify_api_key)):
+    async def run_job(
+        job: str,
+        request: ActionRunRequest = Body(default=ActionRunRequest()),
+        _: bool = Depends(verify_api_key),
+    ):
         """Run one registered job and record the run."""
         if job == "__any_job__":
             raise HTTPException(status_code=404, detail="Not found")
         job_obj = registry.get_job(job)
+        resolved = resolve(job_obj)
+        if not request.confirm:
+            return _action_preview(job_obj, resolved)
         if job_obj.sudo and os.geteuid() != 0:
-            raise HTTPException(status_code=3, detail=f"{job_obj.name} needs root, and this process is not root.")
-        try:
-            resolved = resolve(job_obj)
-        except DispatchError as e:
-            raise HTTPException(status_code=e.exit_code, detail=str(e)) from None
-        with JobLock(job_obj):
-            outcome = run_action(resolved, [], "cli", timeout=job_obj.timeout)
-        init_db()
-        save_run(outcome.envelope)
+            raise HTTPException(
+                status_code=403,
+                detail=f"{job_obj.name} needs root, and this process is not root; run: sudo spectre run {job_obj.name}",
+            )
+        outcome = await asyncio.get_running_loop().run_in_executor(
+            None, lambda: _execute_action(job_obj, resolved, request.args, request.timeout_seconds or job_obj.timeout, request.trigger)
+        )
+        env = outcome.envelope
         return {
-            "job": job_obj.name,
-            "status": outcome.envelope.status.value,
-            "exit_code": outcome.envelope.exit_code,
-            "duration_ms": outcome.envelope.duration_ms,
-            "stdout_tail": outcome.envelope.stdout_tail,
-            "stderr_tail": outcome.envelope.stderr_tail,
+            "ok": env.status.value == "success",
+            "job": env.job,
+            "status": env.status.value,
+            "exit_code": env.exit_code,
+            "duration_ms": env.duration_ms,
+            "resolved_path": env.resolved_path,
+            "git_commit": env.git_commit,
+            "git_dirty": env.git_dirty,
+            "stdout_tail": env.stdout_tail,
+            "stderr_tail": env.stderr_tail,
+            "payload": env.payload,
         }
 
 

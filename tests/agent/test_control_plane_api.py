@@ -90,3 +90,17 @@ async def test_action_run_not_exposed(client: httpx.AsyncClient) -> None:
     """Control plane is observability-only; executions must happen in terminal."""
     resp = await client.post("/api/control-plane/actions/__any_job__/run")
     assert resp.status_code in {404, 405}
+
+
+async def test_action_run_preview_requires_confirm(client: httpx.AsyncClient) -> None:
+    resp = await client.post("/api/control-plane/actions/deploy-monitoring/run", json={"confirm": False, "args": []})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "confirmation_required"
+    assert data["ok"] is False
+    assert "gates" in data
+
+
+async def test_action_run_sudo_refused_for_non_root(client: httpx.AsyncClient) -> None:
+    resp = await client.post("/api/control-plane/actions/deploy-monitoring/run", json={"confirm": True})
+    assert resp.status_code == 403
