@@ -1,10 +1,16 @@
-"""Act policy for the Spectre MCP server: confirmation and capability gates.
+"""Act policy gates for the Spectre suite API.
 
-The authorization model is two-layered by design (see the design doc):
+Ported from the former `spectre.mcp.policy` module when the embedded MCP server
+was removed (suite 1.2.0); the MCP-side copy now lives in `spectre-mcp`
+(`spectre_mcp.security.suite_policy`). The suite API keeps its own copy because
+`POST /api/control-plane/actions/{job}/run` evaluates the same gates for
+preview responses.
+
+The authorization model is two-layered by design:
 
 - The environment gate (`SPECTRE_MCP_ALLOW_MUTATIONS` / `SPECTRE_MCP_ALLOW_SUDO`)
   is the real authorization. An operator turns it on at server launch.
-- The per-call `confirm` flag is the preview/run courtesy. Without it the service
+- The per-call `confirm` flag is the preview/run courtesy. Without it the API
   returns a preview and executes nothing; with it and with the gates open, the
   act is allowed.
 """
@@ -56,7 +62,9 @@ def evaluate(
     """Decide one act call.
 
     Order matters: the confirmation gate is checked first, then the mutation
-    gate, then the sudo gate. A refused or previewed call never executes.
+    gate, then the sudo gate (root check before the sudo env gate, so a
+    non-root process always gets the actionable "run: sudo spectre run" reason).
+    A refused or previewed call never executes.
     """
     if not confirm:
         return Decision(
