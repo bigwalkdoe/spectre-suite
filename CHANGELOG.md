@@ -2,6 +2,17 @@
 
 All notable changes to the spectre-suite project will be documented in this file.
 
+## [1.2.0] - 2026-12-05
+
+### Removed
+- Embedded MCP server (`spectre/mcp` package, `spectre-mcp` console script, `mcp` extra, and `docs/MCP.md`). MCP access now lives in the standalone [`spectre-mcp`](https://github.com/bigwalkdoe/spectre-mcp) server, which bridges the suite API.
+
+### Added
+- `docs/API.md` (control-plane endpoint reference) and `systemd/spectre-api.service` (sample user unit for the FastAPI surface on 127.0.0.1:8106).
+
+### Changed
+- Act-policy gates moved to `spectre.api.policy` (used by the control-plane run endpoint).
+
 ## [Unreleased]
 
 ### Added
