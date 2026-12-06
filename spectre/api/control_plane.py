@@ -330,7 +330,7 @@ def register(app, verify_api_key):
             )
         return {"ok": True, "count": len(out), "runs": out}
 
-    @app.post("/api/control-plane/actions/{job}/run")
+    @app.post("/api/control-plane/actions/{job:path}/run")
     async def run_job(
         job: str,
         request: ActionRunRequest = Body(default=ActionRunRequest()),

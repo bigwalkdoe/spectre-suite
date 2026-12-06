@@ -58,6 +58,16 @@ async def test_control_plane_dashboard_html(client: httpx.AsyncClient) -> None:
     assert "noqa" not in resp.text
 
 
+async def test_control_plane_dashboard_wires_gated_run(client: httpx.AsyncClient) -> None:
+    """The Actions Registry must offer gated execution via the run API."""
+    resp = await client.get("/control-plane")
+    assert resp.status_code == 200
+    html = resp.text
+    assert "runJob" in html
+    assert "/run" in html
+    assert "confirm" in html
+
+
 @pytest.mark.parametrize("path", ["/api/control-plane/overview", "/api/control-plane/actions"])
 async def test_control_plane_endpoints_require_auth(anon_client: httpx.AsyncClient, path: str) -> None:
     resp = await anon_client.get(path)
@@ -99,6 +109,13 @@ async def test_action_run_preview_requires_confirm(client: httpx.AsyncClient) ->
     assert data["status"] == "confirmation_required"
     assert data["ok"] is False
     assert "gates" in data
+
+
+async def test_action_run_preview_handles_grouped_job(client: httpx.AsyncClient) -> None:
+    """Job names are group/name; the run route must match the embedded slash."""
+    resp = await client.post("/api/control-plane/actions/backups/backup-all/run", json={"confirm": False})
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "confirmation_required"
 
 
 async def test_action_run_sudo_refused_for_non_root(client: httpx.AsyncClient) -> None:

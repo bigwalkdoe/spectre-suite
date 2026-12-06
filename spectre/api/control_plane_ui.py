@@ -94,6 +94,22 @@ CONTROL_PLANE_HTML = r"""<!doctype html>
     .errbox { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--crit-br); background: var(--crit-bg); color: #991b1b; font-size: 12px; }
     .empty { color: var(--subtle); font-size: 12px; padding: 8px 0; }
     .section-anchor { scroll-margin-top: 84px; }
+    .modal { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+    .modal[hidden] { display: none; }
+    .modal-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); width: min(560px, 100%); max-height: 88vh; overflow: auto; }
+    .modal-h { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--line-soft); }
+    .modal-h h3 { margin: 0; font: 650 14px/1.2 var(--sans); }
+    .modal-x { border: 0; background: transparent; font-size: 20px; line-height: 1; cursor: pointer; color: var(--subtle); }
+    .modal-b { padding: 16px; font-size: 13px; }
+    .modal-f { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 16px; border-top: 1px solid var(--line-soft); }
+    .btn { border-radius: 10px; padding: 8px 14px; font: 600 12px/1 var(--sans); cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .kv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; margin: 4px 0 12px; }
+    .kv dt { color: var(--subtle); }
+    .kv dd { margin: 0; }
+    .gate { display: inline-flex; gap: 6px; align-items: center; margin-right: 12px; }
+    .out { margin-top: 12px; }
   </style>
 </head>
 <body>
@@ -166,7 +182,7 @@ CONTROL_PLANE_HTML = r"""<!doctype html>
         </section>
 
         <section id="actions" class="panel section-anchor">
-          <div class="panel-h"><h3>Actions Registry</h3><span class="hint">Reference only — no execution from UI</span></div>
+          <div class="panel-h"><h3>Actions Registry</h3><span class="hint">Gated execution — confirm required</span></div>
           <div class="panel-b">
             <div class="filters">
               <input id="q" type="search" placeholder="Search by name, group, summary, or action…" oninput="renderActions()" aria-label="Filter actions" />
@@ -174,8 +190,8 @@ CONTROL_PLANE_HTML = r"""<!doctype html>
               <label class="muted"><input type="checkbox" id="mutOnly" onchange="renderActions()" /> Mutating/sudo only</label>
             </div>
             <div class="table-wrap"><table aria-label="Dispatch actions registry">
-              <thead><tr><th>Job</th><th>Group</th><th>Properties</th><th>Schedule</th><th>Summary</th><th>Terminal command</th></tr></thead>
-              <tbody id="actionsBody"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+              <thead><tr><th>Job</th><th>Group</th><th>Properties</th><th>Schedule</th><th>Summary</th><th>Terminal command</th><th>Run</th></tr></thead>
+              <tbody id="actionsBody"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
             </table></div>
           </div>
         </section>
@@ -199,6 +215,20 @@ CONTROL_PLANE_HTML = r"""<!doctype html>
           <div class="panel-b"><div id="errorText" class="errbox"></div></div>
         </section>
       </main>
+
+      <div id="runModal" class="modal" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="runTitle">
+          <div class="modal-h">
+            <h3 id="runTitle">Run action</h3>
+            <button class="modal-x" onclick="closeRunModal()" aria-label="Close">×</button>
+          </div>
+          <div class="modal-b" id="runBody">Loading…</div>
+          <div class="modal-f">
+            <button class="btn" onclick="closeRunModal()">Cancel</button>
+            <button class="btn primary" id="runConfirmBtn" onclick="confirmRun()" disabled>Confirm &amp; run</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -300,8 +330,8 @@ function renderActions() {
   document.getElementById('actionsBody').innerHTML = rows.map(a => {
     const props = [a.sudo ? badge('sudo') : '', a.mutates ? badge('mutating') : badge('read-only'), a.concurrency ? `<span class="status s-unknown">${esc(a.concurrency)}</span>` : ''].filter(Boolean).join(' ');
     const cmd = `spectre run ${a.name || ''}`;
-    return `<tr><td class="mono">${esc(a.name)}</td><td>${esc(a.group || '—')}</td><td>${props}</td><td class="mono">${esc(a.schedule_hint || 'manual')}</td><td>${esc(a.summary || '—')}</td><td class="mono">${esc(cmd)}</td></tr>`;
-  }).join('') || '<tr><td colspan="6" class="empty">No matching actions.</td></tr>';
+    return `<tr><td class="mono">${esc(a.name)}</td><td>${esc(a.group || '—')}</td><td>${props}</td><td class="mono">${esc(a.schedule_hint || 'manual')}</td><td>${esc(a.summary || '—')}</td><td class="mono">${esc(cmd)}</td><td><button class="btn" onclick="runJob('${esc(a.name)}')">Run</button></td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="empty">No matching actions.</td></tr>';
 }
 
 async function loadActions() {
@@ -326,6 +356,79 @@ async function refreshAll(loadActs = true) {
     showError(e && e.message ? e.message : String(e));
   }
 }
+
+let RUN = null; // { job, preview }
+
+function runJob(job) {
+  RUN = { job, preview: null };
+  const btn = document.getElementById('runConfirmBtn');
+  btn.textContent = 'Confirm & run'; btn.disabled = true; btn.onclick = confirmRun;
+  document.getElementById('runTitle').textContent = 'Run: ' + job;
+  document.getElementById('runBody').textContent = 'Loading preview…';
+  document.getElementById('runModal').hidden = false;
+  api(`/api/control-plane/actions/${encodeURIComponent(job)}/run`, {
+    method: 'POST', body: JSON.stringify({ confirm: false, trigger: 'dashboard' })
+  }).then(p => { RUN.preview = p; renderRunPreview(p); })
+    .catch(e => { document.getElementById('runBody').innerHTML = `<div class="errbox">${esc(e.message)}</div>`; });
+}
+
+function renderRunPreview(p) {
+  const g = p.gates || {};
+  const mutBlocked = p.mutates && !g.mutations_enabled;
+  const sudoBlocked = p.sudo && (!g.sudo_enabled || !g.root);
+  const blocked = mutBlocked || sudoBlocked;
+  const props = [p.sudo ? badge('sudo') : '', p.mutates ? badge('mutating') : badge('read-only')].filter(Boolean).join(' ');
+  const rows = [
+    ['Summary', esc(p.summary || '—')],
+    ['Group', esc(p.group || '—')],
+    ['Properties', props],
+    ['Resolved', `<span class="mono">${esc(p.resolved || '—')}</span>`],
+    ['Commit', `<span class="mono">${esc((p.commit || '').slice(0, 12) || '—')}</span>${p.dirty ? ' <span class="status s-warn">dirty</span>' : ''}`],
+    ['Timeout', esc(p.timeout ?? '—') + 's'],
+  ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  const gates = `<div class="gate">mutations ${g.mutations_enabled ? badge('enabled') : badge('disabled')}</div>`
+    + `<div class="gate">sudo ${g.sudo_enabled ? badge('enabled') : badge('disabled')}</div>`
+    + `<div class="gate">root ${g.root ? badge('yes') : badge('no')}</div>`;
+  const reason = blocked
+    ? `<div class="errbox" style="margin-top:12px">Blocked: ${esc(mutBlocked ? 'mutations are disabled on the host' : 'this action needs root/sudo, which is unavailable')}. ${esc(p.reason || '')}</div>`
+    : `<div class="muted" style="margin-top:12px">${esc(p.reason || '')}</div>`;
+  document.getElementById('runBody').innerHTML =
+    `<dl class="kv">${rows}</dl><div>${gates}</div>${reason}`
+    + `<div class="out"><label class="muted">Args (space-separated, optional)<br><input id="runArgs" type="text" style="width:100%;margin-top:4px;border-radius:10px;padding:8px 10px" placeholder="e.g. --dry-run" /></label></div>`;
+  document.getElementById('runConfirmBtn').disabled = blocked;
+}
+
+async function confirmRun() {
+  if (!RUN || !RUN.preview) return;
+  const btn = document.getElementById('runConfirmBtn');
+  btn.disabled = true; btn.textContent = 'Running…';
+  const raw = (document.getElementById('runArgs')?.value || '').trim();
+  const args = raw ? raw.split(/\s+/) : [];
+  try {
+    const res = await api(`/api/control-plane/actions/${encodeURIComponent(RUN.job)}/run`, {
+      method: 'POST', body: JSON.stringify({ confirm: true, args, trigger: 'dashboard' })
+    });
+    renderRunResult(res);
+  } catch (e) {
+    document.getElementById('runBody').innerHTML = `<div class="errbox">${esc(e.message)}</div>`;
+    btn.textContent = 'Confirm & run'; btn.disabled = false;
+  }
+}
+
+function renderRunResult(res) {
+  const out = (res.stdout_tail || '').trim();
+  const err = (res.stderr_tail || '').trim();
+  document.getElementById('runBody').innerHTML =
+    `<div>${badge(res.status)} <span class="muted">exit ${esc(res.exit_code ?? '—')} · ${esc(res.duration_ms ?? '—')} ms</span></div>`
+    + (out ? `<div class="out"><div class="muted">stdout</div><pre>${esc(out)}</pre></div>` : '')
+    + (err ? `<div class="out"><div class="muted">stderr</div><pre>${esc(err)}</pre></div>` : '');
+  const btn = document.getElementById('runConfirmBtn');
+  btn.textContent = 'Close'; btn.disabled = false; btn.onclick = closeRunModal;
+  refreshAll(false);
+}
+
+function closeRunModal() { document.getElementById('runModal').hidden = true; RUN = null; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeRunModal(); });
 
 refreshAll();
 setInterval(() => refreshAll(false), 30000);
