@@ -74,10 +74,11 @@ docker-compose -f docker-compose.monitoring.yml up -d web-dashboard
 
 ### Control-plane dashboard (production)
 
-The canonical control-plane dashboard is served at `/control-plane/` on the
-same web surface (`http://127.0.0.1:20160/control-plane/`). It is backed by the
-spectre API running as a **host** service, which the nginx container reaches via
-`host.docker.internal`. The API requires an `X-API-Key` header that a browser
+The canonical control-plane dashboard is served at `/control-plane` on the
+same web surface (`http://127.0.0.1:20160/control-plane`). It is backed by the
+spectre API running as a **host** service on `127.0.0.1:8106`, which the nginx
+container reaches via `host.docker.internal` (mapped to the docker bridge
+gateway `172.18.0.1`). The API requires an `X-API-Key` header that a browser
 cannot send on navigation, so nginx injects it server-side — the browser never
 sees the key.
 
@@ -86,19 +87,28 @@ sees the key.
    systemctl status spectre-api
    ```
 
-2. **Provide the key** in the compose environment (e.g. a git-ignored `.env` at
+2. **Expose the API to the docker network.** The API binds loopback only, so a
+   container cannot reach it directly. Relay the bridge gateway to loopback
+   (keeps `127.0.0.1:8106` working for the CLI and spectre-mcp):
+   ```bash
+   socat TCP-LISTEN:8106,bind=172.18.0.1,fork,reuseaddr TCP:127.0.0.1:8106
+   ```
+   (Run under systemd for persistence. Alternatively bind the API to
+   `0.0.0.0` and firewall it — less safe.)
+
+3. **Provide the key** in the compose environment (e.g. a git-ignored `.env` at
    the repo root — never commit it):
    ```bash
    SPECTRE_API_KEY=...        # must match the API's key
    DASHBOARD_ACTION_TOKEN=... # existing dashboard-actions token
    ```
 
-3. **Recreate the web dashboard** so the templated nginx config is rendered:
+4. **Recreate the web dashboard** so the templated nginx config is rendered:
    ```bash
    docker compose -f docker-compose.monitoring.yml up -d web-dashboard
    ```
 
-4. **Open** `http://127.0.0.1:20160/control-plane/`.
+5. **Open** `http://127.0.0.1:20160/control-plane`.
 
 The in-browser key prompt on the page is only a fallback for direct API access;
 through nginx the key is already injected.

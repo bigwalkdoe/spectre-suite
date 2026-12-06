@@ -324,7 +324,10 @@ services:
       - NGINX_ENVSUBST_FILTER=SPECTRE_API_KEY
       - SPECTRE_API_KEY=${SPECTRE_API_KEY:?set SPECTRE_API_KEY}
     extra_hosts:
-      - "host.docker.internal:host-gateway"
+      # host-gateway cannot derive an IP on this daemon (no default bridge),
+      # so pin the docker bridge gateway explicitly. The spectre API must be
+      # reachable on this address (see web-dashboard/README.md).
+      - "host.docker.internal:172.18.0.1"
     read_only: true
     security_opt:
       - no-new-privileges:true
