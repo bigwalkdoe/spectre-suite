@@ -72,6 +72,37 @@ cd /path/to/spectre-suite
 docker-compose -f docker-compose.monitoring.yml up -d web-dashboard
 ```
 
+### Control-plane dashboard (production)
+
+The canonical control-plane dashboard is served at `/control-plane/` on the
+same web surface (`http://127.0.0.1:20160/control-plane/`). It is backed by the
+spectre API running as a **host** service, which the nginx container reaches via
+`host.docker.internal`. The API requires an `X-API-Key` header that a browser
+cannot send on navigation, so nginx injects it server-side — the browser never
+sees the key.
+
+1. **Run the spectre API on the host** at `127.0.0.1:8106`:
+   ```bash
+   systemctl status spectre-api
+   ```
+
+2. **Provide the key** in the compose environment (e.g. a git-ignored `.env` at
+   the repo root — never commit it):
+   ```bash
+   SPECTRE_API_KEY=...        # must match the API's key
+   DASHBOARD_ACTION_TOKEN=... # existing dashboard-actions token
+   ```
+
+3. **Recreate the web dashboard** so the templated nginx config is rendered:
+   ```bash
+   docker compose -f docker-compose.monitoring.yml up -d web-dashboard
+   ```
+
+4. **Open** `http://127.0.0.1:20160/control-plane/`.
+
+The in-browser key prompt on the page is only a fallback for direct API access;
+through nginx the key is already injected.
+
 ## Architecture
 
 ### Components
