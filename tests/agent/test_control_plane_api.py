@@ -68,6 +68,16 @@ async def test_control_plane_dashboard_wires_gated_run(client: httpx.AsyncClient
     assert "confirm" in html
 
 
+async def test_control_plane_dashboard_shows_system_and_workflows(client: httpx.AsyncClient) -> None:
+    """The control-plane dashboard surfaces agent status and workflows too."""
+    resp = await client.get("/control-plane")
+    assert resp.status_code == 200
+    html = resp.text
+    assert "/api/system/status" in html
+    assert "/api/workflows" in html
+    assert "loadSystem" in html
+
+
 @pytest.mark.parametrize("path", ["/api/control-plane/overview", "/api/control-plane/actions"])
 async def test_control_plane_endpoints_require_auth(anon_client: httpx.AsyncClient, path: str) -> None:
     resp = await anon_client.get(path)
