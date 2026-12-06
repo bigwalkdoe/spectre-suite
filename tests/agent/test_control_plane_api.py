@@ -97,7 +97,7 @@ async def test_actions_lists_registry(client: httpx.AsyncClient) -> None:
 
 
 async def test_action_run_not_exposed(client: httpx.AsyncClient) -> None:
-    """Control plane is observability-only; executions must happen in terminal."""
+    """The __any_job__ sentinel is never runnable (guards against a blank job)."""
     resp = await client.post("/api/control-plane/actions/__any_job__/run")
     assert resp.status_code in {404, 405}
 
