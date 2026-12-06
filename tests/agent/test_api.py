@@ -91,10 +91,10 @@ async def test_run_workflow_not_found(client: httpx.AsyncClient) -> None:
     assert resp.status_code == 400
 
 
-async def test_dashboard_html(client: httpx.AsyncClient) -> None:
+async def test_dashboard_redirects_to_control_plane(client: httpx.AsyncClient) -> None:
     resp = await client.get("/")
-    assert resp.status_code == 200
-    assert "Spectre Dashboard" in resp.text
+    assert resp.status_code in {302, 307}
+    assert resp.headers["location"] == "/control-plane"
 
 
 async def test_list_reports(client: httpx.AsyncClient) -> None:
@@ -207,10 +207,10 @@ async def test_load_workflows_allows_configured_root(
 
 async def test_dashboard_has_no_python_lint_directives(client: httpx.AsyncClient) -> None:
     """A `# noqa` inside the served HTML is invalid JavaScript and killed the page."""
-    resp = await client.get("/")
+    resp = await client.get("/control-plane")
     assert resp.status_code == 200
     assert "noqa" not in resp.text
-    assert "apiFetch('/api/system/status')" in resp.text
+    assert "/api/system/status" in resp.text
 
 
 # ── Suite API surface required by the spectre-mcp bridge (suite 1.1.1 prep) ──

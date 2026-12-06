@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Security
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.security import APIKeyHeader
 
 from spectre.config.settings import load_settings
@@ -593,10 +593,10 @@ async def list_decisions(limit: int = 50, _: bool = Depends(verify_api_key)) -> 
 # ── Dashboard ─────────────────────────────────────────────────────────────────
 
 
-@app.get("/", response_class=HTMLResponse)
-async def dashboard(_: bool = Depends(verify_api_key)) -> str:
-    """Serve the web dashboard."""
-    return DASHBOARD_HTML
+@app.get("/")
+async def dashboard(_: bool = Depends(verify_api_key)) -> RedirectResponse:
+    """Redirect to the canonical control-plane dashboard."""
+    return RedirectResponse("/control-plane", status_code=307)
 
 
 @app.get("/control-plane", response_class=HTMLResponse)
@@ -617,141 +617,3 @@ except Exception:
     pass
 
 
-DASHBOARD_HTML = """<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Spectre Dashboard</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-               background: #0f1117; color: #e1e4e8; padding: 20px; }
-        h1 { color: #58a6ff; margin-bottom: 20px; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-        .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; }
-        .card h2 { color: #8b949e; font-size: 14px; text-transform: uppercase; margin-bottom: 12px; }
-        .metric { font-size: 24px; font-weight: bold; color: #58a6ff; }
-        .status-ok { color: #3fb950; }
-        .status-warn { color: #d29922; }
-        .status-error { color: #f85149; }
-        .btn { background: #238636; color: white; border: none; padding: 8px 16px;
-               border-radius: 6px; cursor: pointer; font-size: 14px; margin: 4px; }
-        .btn:hover { background: #2ea043; }
-        .btn-secondary { background: #30363d; }
-        .btn-secondary:hover { background: #3d444d; }
-        #status-list { list-style: none; }
-        #status-list li { padding: 8px 0; border-bottom: 1px solid #21262d; }
-        #workflows { margin-top: 16px; }
-        pre { background: #0d1117; padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 13px; }
-    </style>
-</head>
-<body>
-    <h1>Spectre Dashboard</h1>
-    <div class="grid">
-        <div class="card">
-            <h2>System Status</h2>
-            <ul id="status-list"><li>Loading...</li></ul>
-        </div>
-        <div class="card">
-            <h2>Agents</h2>
-            <div id="agents">Loading...</div>
-        </div>
-        <div class="card">
-            <h2>Workflows</h2>
-            <div id="workflows">Loading...</div>
-        </div>
-        <div class="card">
-            <h2>Actions</h2>
-            <button class="btn" onclick="runWorkflow('morning-startup')">Morning Startup</button>
-            <button class="btn" onclick="runWorkflow('weekly-maintenance')">Weekly Maintenance</button>
-            <button class="btn" onclick="runWorkflow('security-audit')">Security Audit</button>
-            <button class="btn" onclick="runWorkflow('container-cleanup')">Container Cleanup</button>
-            <button class="btn btn-secondary" onclick="runWorkflow('model-cleanup')">Model Cleanup</button>
-            <button class="btn btn-secondary" onclick="runWorkflow('monthly-optimization')">Monthly Optimize</button>
-            <div id="workflow-result" style="margin-top: 12px;"><pre>No workflow run yet.</pre></div>
-        </div>
-    </div>
-
-    <script>
-        const KEY_STORE = 'spectre_api_key';
-
-        function apiKey() {
-            let key = sessionStorage.getItem(KEY_STORE);
-            if (!key) {
-                key = window.prompt('Spectre API key (X-API-Key):');
-                if (!key) { return null; }
-                sessionStorage.setItem(KEY_STORE, key);
-            }
-            return key;
-        }
-
-        function apiFetch(path, options) {
-            const key = apiKey();
-            if (!key) { return Promise.reject(new Error('No API key')); }
-            const opts = Object.assign({}, options || {});
-            opts.headers = Object.assign({'X-API-Key': key}, opts.headers || {});
-            return fetch(path, opts);
-        }
-
-        async function loadStatus() {
-            try {
-                const res = await apiFetch('/api/system/status');
-                const data = await res.json();
-                const list = document.getElementById('status-list');
-                list.innerHTML = '';
-                for (const [name, info] of Object.entries(data)) {
-                    const li = document.createElement('li');
-                    li.innerHTML = '<strong>' + name + '</strong>: ' + JSON.stringify(info).substring(0, 120);
-                    list.appendChild(li);
-                }
-            } catch(e) {
-                const list = document.getElementById('status-list');
-                list.innerHTML = '<li>Error loading status</li>';
-            }
-        }
-
-        async function loadAgents() {
-            try {
-                const res = await apiFetch('/api/agents');
-                const data = await res.json();
-                const spanStyle = 'display:inline-block;background:#30363d;'
-                    + 'padding:4px 10px;border-radius:12px;margin:2px;font-size:13px;';
-                const agentsHtml = data.agents.map(a => `<span style="${spanStyle}">${a}</span>`).join('');
-                document.getElementById('agents').innerHTML = agentsHtml;
-            } catch(e) {
-                const el = document.getElementById('agents');
-                el.innerHTML = 'Error loading agents';
-            }
-        }
-
-        async function loadWorkflows() {
-            try {
-                const res = await apiFetch('/api/workflows');
-                const data = await res.json();
-                const spanStyle = 'display:inline-block;background:#30363d;'
-                    + 'padding:4px 10px;border-radius:12px;margin:2px;font-size:13px;';
-                const workflowsHtml = data.workflows.map(w => `<span style="${spanStyle}">${w}</span>`).join('');
-                document.getElementById('workflows').innerHTML = workflowsHtml;
-            } catch(e) {
-                document.getElementById('workflows').innerHTML = 'Error loading workflows';
-            }
-        }
-
-        async function runWorkflow(name) {
-            const el = document.getElementById('workflow-result');
-            el.innerHTML = '<pre>Running ' + name + '...</pre>';
-            try {
-                const res = await apiFetch('/api/workflows/' + name, { method: 'POST' });
-                const data = await res.json();
-                el.innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
-            } catch(e) {
-                el.innerHTML = '<pre>Error: ' + e.message + '</pre>';
-            }
-        }
-
-        loadStatus(); loadAgents(); loadWorkflows();
-        setInterval(loadStatus, 30000);
-    </script>
-</body>
-</html>"""
