@@ -1,0 +1,17 @@
+[Unit]
+# Exposes the loopback-bound spectre API (127.0.0.1:8106) to the docker
+# bridge network so the web-dashboard nginx container can reach it at
+# host.docker.internal:8106 (mapped to 172.18.0.1). Keeps 127.0.0.1:8106
+# working for the CLI and spectre-mcp. Run as your user, not root.
+Description=Spectre API docker relay (172.18.0.1:8106 -> 127.0.0.1:8106)
+After=network.target spectre-api.service
+Wants=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/socat TCP-LISTEN:8106,bind=172.18.0.1,fork,reuseaddr TCP:127.0.0.1:8106
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
