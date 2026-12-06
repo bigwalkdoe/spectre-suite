@@ -29,7 +29,8 @@ EXPORTER="$PROJECT_ROOT/spectre/monitoring/exporters/business-metrics-exporter.s
 BACKUP_DB="$PROJECT_ROOT/spectre/actions/backups/backup-databases.sh"
 
 # Hosts that are legitimately not compose service names.
-ALLOWED_HOSTS="localhost 127.0.0.1 ::1 host.docker.internal"
+# spectre_api is the nginx upstream alias whose server is host.docker.internal.
+ALLOWED_HOSTS="localhost 127.0.0.1 ::1 host.docker.internal spectre_api"
 
 fail=0
 
@@ -141,7 +142,7 @@ if [ -f "$NGINX_CONF" ]; then
         {
             grep -oE 'proxy_pass[[:space:]]+https?://[^/]+' "$NGINX_CONF" || true
             awk '/^[[:space:]]*set[[:space:]]+\$[A-Za-z_][A-Za-z0-9_]*[[:space:]]+https?:\/\//{gsub(/;/,"",$3); print "proxy_pass "$3}' "$NGINX_CONF" || true
-        } | sed -E 's#.*https?://([^/:]+).*#\1#' | sort -u
+        } | sed -E 's#.*https?://([^/:;]+).*#\1#' | sort -u
     )
     for host in $nginx_upstreams; do
         [ -z "$host" ] && continue
