@@ -210,6 +210,17 @@ CONTROL_PLANE_HTML = r"""<!doctype html>
           </div>
         </section>
 
+        <section id="system" class="grid-2 section-anchor">
+          <div class="panel">
+            <div class="panel-h"><h3>Agent Status</h3><span id="agentCount" class="hint"></span></div>
+            <div class="panel-b"><div id="agentsBody" class="list"><div class="empty">Loading…</div></div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><h3>Workflows</h3><span id="wfCount" class="hint"></span></div>
+            <div class="panel-b"><div id="workflowsBody" class="list"><div class="empty">Loading…</div></div></div>
+          </div>
+        </section>
+
         <section class="panel" id="errorCard" hidden>
           <div class="panel-h"><h3>Last Error</h3></div>
           <div class="panel-b"><div id="errorText" class="errbox"></div></div>
@@ -343,6 +354,26 @@ async function loadActions() {
   renderActions();
 }
 
+async function loadSystem() {
+  try {
+    const st = await api('/api/system/status');
+    const names = Object.keys(st || {});
+    document.getElementById('agentCount').textContent = names.length ? `${names.length} agents` : '';
+    document.getElementById('agentsBody').innerHTML = names.map(n => {
+      const o = st[n] || {};
+      const status = o.status || (o.error ? 'error' : 'unknown');
+      const err = o.error ? `<div style="color:var(--crit);font-size:11px;margin-top:4px">${esc(o.error)}</div>` : '';
+      return `<div class="list-row"><div><strong>${esc(n)}</strong>${err}</div><div>${badge(status)}</div></div>`;
+    }).join('') || '<div class="empty">No agents registered.</div>';
+  } catch (e) { document.getElementById('agentsBody').innerHTML = `<div class="empty">Unavailable: ${esc(e.message)}</div>`; }
+  try {
+    const wf = await api('/api/workflows');
+    const names = Array.isArray(wf.workflows) ? wf.workflows : [];
+    document.getElementById('wfCount').textContent = names.length ? `${names.length} workflows` : '';
+    document.getElementById('workflowsBody').innerHTML = names.map(n => `<div class="list-row"><div><strong>${esc(n)}</strong></div></div>`).join('') || '<div class="empty">No workflows loaded.</div>';
+  } catch (e) { document.getElementById('workflowsBody').innerHTML = `<div class="empty">Unavailable: ${esc(e.message)}</div>`; }
+}
+
 async function refreshAll(loadActs = true) {
   const stamp = document.getElementById('stamp');
   stamp.textContent = 'Refreshing…';
@@ -350,6 +381,7 @@ async function refreshAll(loadActs = true) {
     const o = await api('/api/control-plane/overview');
     renderOverview(o);
     if (loadActs) await loadActions();
+    await loadSystem();
     stamp.textContent = 'Updated ' + new Date().toLocaleTimeString() + ' (auto 30s)';
   } catch (e) {
     stamp.textContent = 'Refresh failed';
