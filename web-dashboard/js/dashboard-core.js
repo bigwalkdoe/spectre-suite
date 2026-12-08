@@ -145,12 +145,58 @@ function toggleDarkMode() {
     applyChartTheme();
 }
 
+const CARD_LABELS = {
+    cpuCard: 'CPU', memoryCard: 'Memory', diskCard: 'Disk', networkCard: 'Network',
+    healthCard: 'System Health', alertsCard: 'Alerts', containersCard: 'Containers',
+    chartCard: 'Trends', backupCard: 'Backup', securityCard: 'Security',
+    actionActivityCard: 'Action Activity', diagnosticsCard: 'Diagnostics', reportsCard: 'Reports'
+};
+
+function loadCardVisibility() {
+    try { return JSON.parse(localStorage.getItem('spectre-card-visibility') || '{}'); } catch { return {}; }
+}
+function saveCardVisibility(v) { localStorage.setItem('spectre-card-visibility', JSON.stringify(v)); }
+function applyCardVisibility() {
+    const v = loadCardVisibility();
+    Object.keys(CARD_LABELS).forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (v[id] === false) el.style.display = 'none';
+        else el.style.display = '';
+    });
+}
+function openCustomize() {
+    const list = document.getElementById('customizeList');
+    if (!list) return;
+    const v = loadCardVisibility();
+    list.innerHTML = Object.keys(CARD_LABELS).map(id => {
+        const checked = v[id] !== false ? 'checked' : '';
+        return `<label class="customize-item"><input type="checkbox" data-card="${id}" ${checked}> ${CARD_LABELS[id]}</label>`;
+    }).join('');
+    list.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', () => {
+            const cur = loadCardVisibility();
+            cur[cb.dataset.card] = cb.checked;
+            saveCardVisibility(cur);
+            applyCardVisibility();
+        });
+    });
+    const m = document.getElementById('customizeModal');
+    if (m) { m.hidden = false; m.style.display = 'flex'; }
+}
+function closeCustomize() {
+    const m = document.getElementById('customizeModal');
+    if (m) { m.hidden = true; m.style.display = 'none'; }
+}
 function showHelpDialog() { const d = document.getElementById('keyboardHelp'); if (d) d.style.display = 'flex'; }
 function hideHelpDialog() { const d = document.getElementById('keyboardHelp'); if (d) d.style.display = 'none'; }
 
 function handleKeyboard(e) {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
     if (e.key === 'r' || e.key === 'R') { e.preventDefault(); fetchAllMetrics(); }
+    else if (e.key === 'e' || e.key === 'E') { e.preventDefault(); exportSnapshot(); }
+    else if (e.key === 'c' || e.key === 'C') { e.preventDefault(); openCustomize(); }
+    else if (e.key === 't' || e.key === 'T') { e.preventDefault(); toggleDarkMode(); }
     else if (e.key === '?') { e.preventDefault(); showHelpDialog(); }
     else if (e.key === 'Escape') {
         hideHelpDialog();
@@ -1110,6 +1156,7 @@ export function initDashboard() {
     loadRefreshInterval();
     restorePersistedUiState();
     initExternalLinks();
+    applyCardVisibility();
     initActionsApi();
     initializeChart();
     applyReadOnlyMode();
@@ -1133,8 +1180,17 @@ export function initDashboard() {
     });
 
     document.getElementById('refreshBtn')?.addEventListener('click', fetchAllMetrics);
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.card-retry-btn');
+        if (!btn) return;
+        e.preventDefault();
+        clearCardError(btn.dataset.retryCard);
+        fetchAllMetrics();
+    });
     document.getElementById('themeToggle')?.addEventListener('click', toggleDarkMode);
     document.getElementById('exportBtn')?.addEventListener('click', exportSnapshot);
+    document.getElementById('customizeBtn')?.addEventListener('click', openCustomize);
+    document.querySelectorAll('[data-customize-close]').forEach(el => el.addEventListener('click', closeCustomize));
     document.getElementById('chartExportCsv')?.addEventListener('click', exportChartCSV);
     document.querySelectorAll('[data-dashboard-action]').forEach((btn) => {
         btn.addEventListener('click', () => {
