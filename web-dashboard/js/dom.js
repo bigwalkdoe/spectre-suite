@@ -47,7 +47,7 @@ export function setCardError(cardId, message) {
         const body = card.querySelector('.card-body') || card;
         body.appendChild(errorEl);
     }
-    errorEl.innerHTML = `<i class="fas fa-exclamation-circle" aria-hidden="true"></i> ${escapeHtml(message)}`;
+    errorEl.innerHTML = `<i class="fas fa-exclamation-circle" aria-hidden="true"></i> <span>${escapeHtml(message)}</span> <button type="button" class="card-retry-btn btn btn-sm" data-retry-card="${cardId}"><i class="fas fa-redo" aria-hidden="true"></i> Retry</button>`;
 }
 
 export function clearCardError(cardId) {
@@ -71,22 +71,20 @@ export function runCardUpdate(cardId, fn) {
 export function showToast(message, type = 'info') {
     const container = document.getElementById('toast-container');
     if (!container) return;
+    while (container.children.length >= 5) container.removeChild(container.firstChild);
     const toast = document.createElement('div');
     toast.className = `toast toast--${type}`;
     toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
     const iconClass = type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-triangle' : 'fa-info-circle';
-    toast.innerHTML = `<i class="fas ${iconClass}" aria-hidden="true"></i><span class="toast-message">${escapeHtml(message)}</span>`;
+    toast.innerHTML = `<i class="fas ${iconClass}" aria-hidden="true"></i><span class="toast-message">${escapeHtml(message)}</span><button type="button" class="toast-close" aria-label="Dismiss"><i class="fas fa-times" aria-hidden="true"></i></button>`;
+    const close = () => {
+        toast.classList.add('toast--leaving');
+        setTimeout(() => toast.remove(), 250);
+    };
+    toast.querySelector('.toast-close')?.addEventListener('click', close);
     container.appendChild(toast);
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setTimeout(() => {
-        if (!reduceMotion) {
-            toast.style.opacity = '0';
-            toast.style.transform = 'translateX(120%)';
-            setTimeout(() => toast.remove(), 300);
-        } else {
-            toast.remove();
-        }
-    }, 4000);
+    setTimeout(close, 4000);
 }
 
 export function setCardUpdated(cardId) {

@@ -102,6 +102,10 @@ main.content { display: grid; gap: 12px; }
 @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 .dark .card--loading::after { background: linear-gradient(90deg, transparent, rgba(96,165,250,.08), transparent); }
 .card--error { border-color: rgba(220,38,38,.35); }
+.card-retry-btn { margin-left: auto; font-size: 11px; padding: 4px 8px; }
+.customize-list { display: grid; gap: 6px; }
+.customize-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; }
+.customize-item:hover { background: var(--surface-2); }
 .error-message { padding: 10px 12px; border-radius: 8px; background: var(--crit-bg); color: var(--crit); font-size: 12px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 8px; overflow-wrap: anywhere; }
 .card-updated { margin-top: 10px; color: var(--subtle); font-size: 11px; display: flex; align-items: center; gap: 6px; }
 
@@ -179,7 +183,11 @@ main.content { display: grid; gap: 12px; }
 
 /* Toasts */
 #toast-container { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 8px; z-index: 100; max-width: min(360px, calc(100vw - 36px)); }
-.toast { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 10px; background: var(--card-bg); color: var(--text); border: 1px solid var(--border); box-shadow: var(--shadow); font-size: 13px; transition: opacity .3s, transform .3s; }
+.toast { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 10px; background: var(--card-bg); color: var(--text); border: 1px solid var(--border); box-shadow: var(--shadow); font-size: 13px; transition: opacity .3s, transform .3s; animation: toast-in .25s ease-out; }
+.toast--leaving { opacity: 0; transform: translateX(120%); }
+.toast-close { background: none; border: none; color: var(--muted); cursor: pointer; padding: 0; margin-left: auto; font-size: 12px; }
+.toast-close:hover { color: var(--text); }
+@keyframes toast-in { from { opacity: 0; transform: translateX(120%); } to { opacity: 1; transform: translateX(0); } }
 .toast--success i { color: var(--ok); } .toast--error i { color: var(--crit); }
 .toast--warning i { color: var(--warn); } .toast--info i { color: var(--accent); }
 
