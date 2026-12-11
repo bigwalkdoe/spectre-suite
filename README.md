@@ -1,7 +1,7 @@
 <h1 align="center">SPECTRE SUITE ☤</h1>
 
 <p align="center">
-  <strong>Linux system maintenance, backup, and monitoring automation — dispatched through one truthful CLI.</strong>
+  <strong>Linux system maintenance, backup, and monitoring automation, dispatched through one truthful CLI.</strong>
 </p>
 
 <p align="center">
@@ -67,7 +67,7 @@ Instead of calling legacy scripts directly, scheduled and manual jobs run throug
 ```
 
 > [!IMPORTANT]
-> **Treat runtime truth as authoritative.** Do not assume a README claim, schedule, or host state is current — verify with `spectre actions list` / `spectre actions verify`, `crontab -l`, and `systemctl list-timers --all` (including `--user`).
+> **Treat runtime truth as authoritative.** Do not assume a README claim, schedule, or host state is current, verify with `spectre actions list` / `spectre actions verify`, `crontab -l`, and `systemctl list-timers --all` (including `--user`).
 
 ---
 
@@ -75,7 +75,7 @@ Instead of calling legacy scripts directly, scheduled and manual jobs run throug
 
 | Area | What it covers |
 |---|---|
-| **Web dashboard** | Operator view at `http://localhost:20160` — Overview, System Health, Active Alerts, Containers, Resource Trends, Security, Backup, and a **Reports** page for historical trends over 24h/7d/30d/90d ranges with JSON/CSV export. Auto-refresh with countdown, keyboard shortcuts (`R`/`?`/`Esc`), chart CSV export, and dark/light themes. |
+| **Web dashboard** | Operator view at `http://localhost:20160`, Overview, System Health, Active Alerts, Containers, Resource Trends, Security, Backup, and a **Reports** page for historical trends over 24h/7d/30d/90d ranges with JSON/CSV export. Auto-refresh with countdown, keyboard shortcuts (`R`/`?`/`Esc`), chart CSV export, and dark/light themes. |
 | **Dispatch** | `spectre run <job>`, `spectre actions list/show/verify`; registry metadata (`sudo`, `mutates`, `timeout`, `schedule_hint`, `concurrency`) and run provenance. |
 | **Backups** | Database, Docker volume, config, and project backups; replication, encryption/verification helpers; missed-backup catch-up; adopted **restic** engine with tag-scoped retention and degraded-offsite behavior. |
 | **Monitoring** | Prometheus + Grafana + Alertmanager, Blackbox exporter, business/security textfile exporters, restic marker metrics, dashboards/provisioning. |
@@ -142,7 +142,7 @@ Loki, Promtail, Wazuh orchestration/management (a `security/baseline/check-wazuh
 │                                                                             │
 │ Grafana/Alertmanager: use the browser/desktop workflow in assets/README.md  │
 │ on a SAFE, redacted/demo view. A local monitoring stack may expose targets, │
-│ instance labels, internal IPs, routes, or config — do not commit live      │
+│ instance labels, internal IPs, routes, or config, do not commit live      │
 │ dashboard/status captures without review and redaction.                     │
 ╰─────────────────────────────────────────────────────────────────────────────╯
 ```
@@ -220,7 +220,7 @@ spectre run backups/backup-all
 
 ## ▸ Schedule reference (host-dependent)
 
-Scheduled jobs should have **one scheduler path per job** and invoke `spectre run <job>`. Exact schedules vary by host — confirm with `crontab -l`, `systemctl list-timers --all`, `systemctl --user list-timers --all`, and `spectre actions verify`.
+Scheduled jobs should have **one scheduler path per job** and invoke `spectre run <job>`. Exact schedules vary by host, confirm with `crontab -l`, `systemctl list-timers --all`, `systemctl --user list-timers --all`, and `spectre actions verify`.
 
 | Typical job | `spectre run` target | Notes |
 |---|---|---|
@@ -388,7 +388,7 @@ configuration, and monitoring. The standalone
 [`spectre-mcp`](https://github.com/bigwalkdoe/spectre-mcp) server bridges this
 API to MCP clients (OpenCode, Claude Desktop, or another agent).
 
-Run it as your user (not root — sudo jobs are refused with HTTP 403 unless the
+Run it as your user (not root, sudo jobs are refused with HTTP 403 unless the
 process is root and `SPECTRE_MCP_ALLOW_SUDO=1` is set):
 
 ```bash
@@ -424,7 +424,7 @@ and authentication reference: [`docs/API.md`](docs/API.md).
 
 ## ▸ License
 
-MIT — see [`LICENSE`](LICENSE).
+MIT, see [`LICENSE`](LICENSE).
 
 <p align="center">
   <sub>┄┄┄  spectre suite  ·  keep runtime truth authoritative  ·  <code>spectre actions verify</code>  ┄┄┄</sub>
