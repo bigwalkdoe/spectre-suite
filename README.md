@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge"></a>
-  <a href="pyproject.toml"><img alt="Version 1.0.2" src="https://img.shields.io/badge/Version-1.0.2-0ea5e9?style=for-the-badge"></a>
+  <a href="pyproject.toml"><img alt="Version 1.2.0" src="https://img.shields.io/badge/Version-1.2.0-0ea5e9?style=for-the-badge"></a>
   <a href="pyproject.toml"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white"></a>
   <a href="https://www.linux.org/"><img alt="Linux" src="https://img.shields.io/badge/Platform-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=111827"></a>
 </p>
@@ -48,9 +48,14 @@
 
 ## ▸ What Spectre Suite is
 
-Spectre Suite is a consolidated Linux operations suite for **automated backups**, **restic snapshot workflows**, **monitoring/alerting** (Prometheus + Grafana + Alertmanager), **security/hardening helpers**, **maintenance jobs**, and **operational reporting**.
+Spectre Suite is a Linux operations suite for a single host (or a small set of hosts you manage). It provides one `spectre` command to run and inspect operational jobs for:
 
-Instead of calling legacy scripts directly, scheduled and manual jobs run through the unified `spectre` dispatch surface:
+- **Backups:** local backup jobs, Restic snapshot workflows, verification, and retention/prune helpers
+- **Monitoring:** Prometheus, Grafana, Alertmanager, exporters, and an operator web dashboard
+- **Security and maintenance:** hardening checks, scans, cleanup/health jobs, and reporting
+- **Control plane:** an authenticated local API used by the web dashboard and by `spectre-mcp`
+
+Use the `spectre` dispatcher as the source of truth for what can run. Do not run scripts directly unless a doc explicitly says so; scheduled and manual jobs should go through:
 
 ```text
 ┌─[ dispatch fabric ]──────────────────────────────────────────────────────────┐
@@ -66,15 +71,26 @@ Instead of calling legacy scripts directly, scheduled and manual jobs run throug
 ```
 
 > [!IMPORTANT]
-> **Treat runtime truth as authoritative.** Do not assume a README claim, schedule, or host state is current, verify with `spectre actions list` / `spectre actions verify`, `crontab -l`, and `systemctl list-timers --all` (including `--user`).
+> **Runtime state is authoritative.** This README describes the project, but your host may differ. Before trusting a schedule, timer, or action, verify with:
+> - `spectre actions list` / `spectre actions verify` (registered jobs and host/registry consistency)
+> - `crontab -l` (user cron)
+> - `systemctl list-timers --all` and `systemctl --user list-timers --all` (system/user timers)
 
 ---
 
 ## ✦ Feature map
 
+| Component | Default local address | What it is |
+|---|---|---|
+| **Suite API** | `http://127.0.0.1:8106` | Authenticated control plane (jobs/workflows/schedules/config/monitoring) |
+| **Web dashboard** | `http://localhost:20160` | Static operator UI (reads via local API/proxy as configured) |
+| **Prometheus** | `http://localhost:20161` | Metrics and alert queries |
+| **Alertmanager** | `http://localhost:20162` | Alert routing/notifications |
+| **Grafana** | `http://localhost:20163` | Dashboards |
+
 | Area | What it covers |
 |---|---|
-| **Web dashboard** | Operator view at `http://localhost:20160`, Overview, System Health, Active Alerts, Containers, Resource Trends, Security, Backup, and a **Reports** page for historical trends over 24h/7d/30d/90d ranges with JSON/CSV export. Auto-refresh with countdown, keyboard shortcuts (`R`/`?`/`Esc`), chart CSV export, and dark/light themes. |
+| **Web dashboard** | Operator view at `http://localhost:20160`: Overview, System Health, Active Alerts, Containers, Resource Trends, Security, Backup, and Reports (24h/7d/30d/90d) with JSON/CSV export. Auto-refresh with countdown, keyboard shortcuts (`R`/`?`/`Esc`), chart CSV export, and dark/light themes. |
 | **Dispatch** | `spectre run <job>`, `spectre actions list/show/verify`; registry metadata (`sudo`, `mutates`, `timeout`, `schedule_hint`, `concurrency`) and run provenance. |
 | **Backups** | Database, Docker volume, config, and project backups; replication, encryption/verification helpers; missed-backup catch-up; adopted **restic** engine with tag-scoped retention and degraded-offsite behavior. |
 | **Monitoring** | Prometheus + Grafana + Alertmanager, Blackbox exporter, business/security textfile exporters, restic marker metrics, dashboards/provisioning. |
@@ -153,8 +169,10 @@ Loki, Promtail, Wazuh orchestration/management (a `security/baseline/check-wazuh
 ```text
   ◆ inspect  →  ◆ verify  →  ◆ dispatch  →  ◆ review provenance
       │             │            │                  │
-      └─────────────┴────────────┴─ truth before trust ─┘
+      └─────────────┴────────────┴─ verify before you trust ─┘
 ```
+
+### Option A: Run from source (no host install)
 
 ```bash
 git clone https://github.com/bigwalkdoe/spectre-suite.git
@@ -169,21 +187,29 @@ python3 -m spectre.cli.main run maintenance/system-health-check
 python3 -m spectre.cli.main run backups/backup-all -- --help
 ```
 
-> [!TIP]
-> If the package is installed and `spectre` is on your `PATH`, you can use `spectre actions ...` / `spectre run ...` directly instead of `python3 -m spectre.cli.main ...`.
+### Option B: Use an installed `spectre` command
+
+If the package is installed and `spectre` is on your `PATH`, use:
+
+```bash
+spectre actions list
+spectre actions verify
+spectre run maintenance/system-health-check
+```
 
 ### Install / host integration notes
 
 ```text
 ╭─ caution ───────────────────────────────────────────────────────────────────╮
-│ install.sh is root/host-mutating. Review before use.                        │
-│ Prefer the installed `spectre` CLI and systemd timers that invoke          │
-│ `spectre run <job>`. Consolidation intent: only `spectre` belongs in       │
-│ /usr/local/bin (not arbitrary scripts).                                     │
+│ install.sh is root/host-mutating. Review it before running.                 │
+│ Use it only when you want this machine to be managed by Spectre Suite.      │
+│ Prefer the installed `spectre` CLI and systemd timers that invoke           │
+│ `spectre run <job>`. Only `spectre` should be installed into /usr/local/bin │
+│ (not individual legacy scripts).                                            │
 ╰─────────────────────────────────────────────────────────────────────────────╯
 ```
 
-For sleep/resume-safe catch-up (checks health first; runs only when stale):
+For sleep/resume-safe catch-up (checks backup health first; runs only when stale):
 
 ```bash
 ./spectre/actions/systemd/install-backup-catchup-timer.sh
@@ -219,22 +245,26 @@ spectre run backups/backup-all
 
 ## ▸ Schedule reference (host-dependent)
 
-Scheduled jobs should have **one scheduler path per job** and invoke `spectre run <job>`. Exact schedules vary by host, confirm with `crontab -l`, `systemctl list-timers --all`, `systemctl --user list-timers --all`, and `spectre actions verify`.
+This table shows common jobs and their `spectre run` targets. It is **not a guarantee** that these jobs are enabled on your host.
+
+Rules:
+- Each job should have **one** scheduler path (cron *or* systemd timer), not both.
+- Confirm actual schedules with `crontab -l`, `systemctl list-timers --all`, `systemctl --user list-timers --all`, and `spectre actions verify`.
 
 | Typical job | `spectre run` target | Notes |
 |---|---|---|
-| Database backup | `backups/backup-databases` | daily / as scheduled |
-| Full backup | `backups/backup-all` | weekly / as scheduled |
-| Backup health check | `backups/check-backup-health` | verifies archives/markers, not just logs |
-| Missed-backup catch-up | `backups/run-missed-backups` | persistent timer; checks health before running |
-| Adopted restic backup | `backups/restic/backup` | local-first, tag-scoped |
-| Adopted restic verify | `backups/restic/verify` | scheduled verify |
-| DB vacuum | `maintenance/vacuum-databases` | daily / as scheduled |
-| Cleanup / performance | `maintenance/*`, `performance/*` | as configured |
-| Metrics exporters | `prometheus/*-metrics-exporter` | cron/timer-driven textfile exporters |
+| Database backup | `backups/backup-databases` | Run on the schedule you configure |
+| Full backup | `backups/backup-all` | Run on the schedule you configure |
+| Backup health check | `backups/check-backup-health` | Verifies archives/markers, not just logs |
+| Missed-backup catch-up | `backups/run-missed-backups` | Use a persistent systemd timer; checks health before running |
+| Restic backup | `backups/restic/backup` | Local-first, tag-scoped |
+| Restic verify | `backups/restic/verify` | Scheduled verification |
+| DB vacuum | `maintenance/vacuum-databases` | Run on the schedule you configure |
+| Cleanup / performance | `maintenance/*`, `performance/*` | Depends on host configuration |
+| Metrics exporters | `prometheus/*-metrics-exporter` | Usually cron/timer-driven textfile exporters |
 
 > **Cron does not catch up after sleep.** Use persistent systemd timers for catch-up-sensitive jobs.
-> **Health over logs:** exporters/alerts should key off verified health signals.
+> **Check health signals, not only logs.** Exporters and alerts should use verified health/status signals.
 
 ---
 
@@ -301,9 +331,9 @@ for deployment profiles and hardening guidance.
 
 ---
 
-## ▸ Restic (adopted)
+## ▸ Restic backup engine
 
-The adopted restic engine is **local-first, tag-scoped** and treats offsite failures as **degraded** (they must not block local backup success). Existing backup producers and `check-backup-health.sh` remain intact.
+Spectre Suite includes a Restic-based backup workflow. It is **local-first** and **tag-scoped** (so prune/retention only affects Spectre-managed snapshots). Offsite sync failures are reported as **degraded** but do not fail the local backup. Existing backup producers and `check-backup-health.sh` remain intact.
 
 ```bash
 # Store secrets outside the repo
@@ -381,25 +411,21 @@ PY
 
 ## ▸ Suite API
 
-Spectre exposes an authenticated HTTP control plane (FastAPI + Uvicorn) on
-`127.0.0.1:8106` that serves the suite's dispatch jobs, workflows, schedules,
-configuration, and monitoring. The standalone
-[`spectre-mcp`](https://github.com/bigwalkdoe/spectre-mcp) server bridges this
-API to MCP clients (OpenCode, Claude Desktop, or another agent).
+Spectre Suite includes an authenticated local HTTP API (FastAPI + Uvicorn) that exposes dispatch jobs, workflows, schedules, configuration, and monitoring.
 
-Run it as your user (not root, sudo jobs are refused with HTTP 403 unless the
-process is root and `SPECTRE_MCP_ALLOW_SUDO=1` is set):
+- **Default bind:** `127.0.0.1:8106` (local only)
+- **Auth:** `X-API-Key` (or configured API key mechanism; see `docs/API.md`)
+- **Purpose:** control plane for the web dashboard and for the standalone [`spectre-mcp`](https://github.com/bigwalkdoe/spectre-mcp) server
+- **MCP:** this repo does **not** ship an embedded MCP server (removed in 1.2.0). Use `spectre-mcp` for MCP clients.
+
+Run as your normal user (not root). Sudo jobs are refused with HTTP 403 unless the process is root and `SPECTRE_MCP_ALLOW_SUDO=1` is set.
 
 ```bash
 SPECTRE_API_KEY="$(cat ~/.config/spectre/spectre-api-key)" \
   uvicorn spectre.api.main:app --host 127.0.0.1 --port 8106
 ```
 
-A sample user unit is provided at `systemd/spectre-api.service`. Full endpoint
-and authentication reference: [`docs/API.md`](docs/API.md).
-
-> The suite no longer ships an embedded MCP server (removed in 1.2.0); use
-> `spectre-mcp` for MCP access.
+A sample user unit is provided at `systemd/spectre-api.service`. Full endpoint and authentication reference: [`docs/API.md`](docs/API.md).
 
 ---
 
