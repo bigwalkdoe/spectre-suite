@@ -15,7 +15,6 @@
   <a href="https://github.com/bigwalkdoe/spectre-suite/actions/workflows/lint.yml"><img alt="Lint workflow" src="https://img.shields.io/github/actions/workflow/status/bigwalkdoe/spectre-suite/lint.yml?branch=main&style=flat-square&label=lint"></a>
   <a href="https://github.com/bigwalkdoe/spectre-suite/actions/workflows/test-suite.yml"><img alt="Test suite workflow" src="https://img.shields.io/github/actions/workflow/status/bigwalkdoe/spectre-suite/test-suite.yml?branch=main&style=flat-square&label=tests"></a>
   <a href="https://github.com/bigwalkdoe/spectre-suite/actions/workflows/security-scanning.yml"><img alt="Security scanning workflow" src="https://img.shields.io/github/actions/workflow/status/bigwalkdoe/spectre-suite/security-scanning.yml?branch=main&style=flat-square&label=security"></a>
-  <a href="docs/superpowers/specs/2026-10-05-spectre-consolidation-design.md"><img alt="Dispatch: spectre run" src="https://img.shields.io/badge/dispatch-spectre%20run-60a5fa?style=flat-square"></a>
 </p>
 
 <p align="center">
@@ -408,11 +407,6 @@ and authentication reference: [`docs/API.md`](docs/API.md).
 
 | Document | Purpose |
 |---|---|
-| [`docs/superpowers/specs/2026-10-05-spectre-consolidation-design.md`](docs/superpowers/specs/2026-10-05-spectre-consolidation-design.md) | Consolidation design/spec |
-| [`docs/superpowers/specs/2026-11-06-web-dashboard-ux-design.md`](docs/superpowers/specs/2026-11-06-web-dashboard-ux-design.md) | Web dashboard UX design |
-| [`docs/superpowers/specs/2026-11-13-web-dashboard-reports-subsystem-design.md`](docs/superpowers/specs/2026-11-13-web-dashboard-reports-subsystem-design.md) | Reports page design |
-| [`docs/migration/2026-11-06-phase2-3-repointing-runbook.md`](docs/migration/2026-11-06-phase2-3-repointing-runbook.md) | Phase 2/3 repointing status |
-| [`docs/migration/2026-11-06-absorb-spectre-backup.md`](docs/migration/2026-11-06-absorb-spectre-backup.md) | Restic absorption/cutover runbook |
 | [`docs/API.md`](docs/API.md) | Suite API: endpoints, auth, env gates |
 | [`docs/DISASTER_RECOVERY.md`](docs/DISASTER_RECOVERY.md) | RTO/RPO and recovery procedures |
 | [`docs/RUNBOOKS.md`](docs/RUNBOOKS.md) | Incident runbooks |
