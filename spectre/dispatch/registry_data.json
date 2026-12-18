@@ -679,6 +679,15 @@
     ]
   },
   {
+    "name": "prometheus/system-stability-metrics-exporter",
+    "action": "prometheus/system-stability-metrics-exporter.sh",
+    "group": "monitoring",
+    "summary": "Export spectre_stability_* system stability metrics (drift, disk, load, memory, failed units, baseline age)",
+    "mutates": false,
+    "concurrency": "forbid",
+    "schedule_hint": "*/5 * * * *"
+  },
+  {
     "name": "security/baseline/drift-detection",
     "action": "security/baseline/drift-detection.sh",
     "group": "security",
