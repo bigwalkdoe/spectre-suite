@@ -136,7 +136,7 @@ is_critical_unit() {
   local unit="${1:-}"
   [ -n "$unit" ] || return 0
   case "$unit" in
-    sshd|NetworkManager|gdm|sddm|logind|firewalld|auditd|cron|crond|chronyd|systemd-*|systemd-*.*|plasma*|plymouth*)
+    sshd|NetworkManager|gdm|sddm|logind|firewalld|auditd|cron|crond|cron.service|crond.service|chronyd|systemd-*|systemd-*.*|plasma*|plymouth*)
       return 0
       ;;
   esac
