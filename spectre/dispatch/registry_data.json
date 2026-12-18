@@ -818,5 +818,54 @@
     "mutates": true,
     "concurrency": "forbid",
     "schedule_hint": "*-*-* 06:30:00"
+  },
+  {
+    "name": "maintenance/system-stability-check",
+    "action": "maintenance/system-stability-check.sh",
+    "group": "maintenance",
+    "summary": "Lightweight 15-minute system stability check (health/drift, report-only)",
+    "schedule_hint": "*-*-* *:0/15:00"
+  },
+  {
+    "name": "maintenance/system-stability-full",
+    "action": "maintenance/system-stability-full.sh",
+    "group": "maintenance",
+    "summary": "Full system stability baseline: collect, drift, remediation (report-only by default)",
+    "mutates": true,
+    "concurrency": "forbid",
+    "schedule_hint": "*-*-* 03:30:00",
+    "replaces": [
+      "system:security-monitor.timer"
+    ]
+  },
+  {
+    "name": "maintenance/system-stability-baseline",
+    "action": "maintenance/system-stability-baseline.sh",
+    "group": "maintenance",
+    "summary": "Show or capture the approved system stability baseline",
+    "mutates": true,
+    "concurrency": "forbid"
+  },
+  {
+    "name": "maintenance/system-stability-update",
+    "action": "maintenance/system-stability-update.sh",
+    "group": "maintenance",
+    "summary": "Explicitly update the approved baseline (reviewed, backed up)",
+    "mutates": true,
+    "concurrency": "forbid"
+  },
+  {
+    "name": "maintenance/system-stability-remediate",
+    "action": "maintenance/system-stability-remediate.sh",
+    "group": "maintenance",
+    "summary": "Apply the system stability remediation allowlist (report-only unless --apply)",
+    "mutates": true,
+    "concurrency": "forbid"
+  },
+  {
+    "name": "maintenance/system-stability-drift",
+    "action": "maintenance/system-stability-drift.sh",
+    "group": "maintenance",
+    "summary": "Compare live system state against the approved baseline"
   }
 ]
