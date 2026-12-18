@@ -4,7 +4,6 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
-LIB="$PROJECT_ROOT/spectre/actions/maintenance/system-stability/lib.sh"
 BASELINE="$PROJECT_ROOT/spectre/actions/maintenance/system-stability-baseline.sh"
 
 PASS=0
@@ -47,7 +46,6 @@ fi
 
 # --- show before approve ---
 out="$("$BASELINE" show 2>&1)"
-rc=$?
 if echo "$out" | grep -q "missing"; then pass "show reports missing baseline"; else fail "show output: $out"; fi
 
 # --- approve requires --yes ---

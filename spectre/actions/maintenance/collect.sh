@@ -15,6 +15,19 @@ fi
 # shellcheck source=lib.sh
 source "$SCRIPT_DIR/lib.sh"
 
+usage() {
+  cat <<'EOF'
+Usage: collect.sh [options]
+
+Options:
+  --dry-run    force report-only (collect performs no remediation)
+  --apply      enable remediation (collect performs no remediation)
+  --json       Print result as JSON
+  --out FILE   Output file (default: $SNAPSHOT_FILE)
+  -h, --help   Show this help
+EOF
+}
+
 parse_common_flags "$@"
 
 OUT_FILE="${OUT_FILE:-$SNAPSHOT_FILE}"
@@ -94,12 +107,12 @@ done
 printf '%s' "$tmp_json" > "$SEC_DIR/temp_logs.json" 2>/dev/null || echo '{}' > "$SEC_DIR/temp_logs.json"
 
 # ---------- systemd ----------
-failed_list="$(systemctl list-units --state=failed --no-legend 2>/dev/null | awk 'NF{print $1}')"
+failed_list="$(systemctl list-units --state=failed --no-legend --plain 2>/dev/null | awk 'NF{print $1}')"
 failed_json='[]'
 for u in $failed_list; do
   failed_json="$(jq -n --arg u "$u" --argjson a "$failed_json" '$a+[$u]')"
 done
-timers_list="$(systemctl list-timers --no-legend 2>/dev/null | awk 'NF{print $1}')"
+timers_list="$(systemctl list-timers --no-legend 2>/dev/null | awk '{for(i=1;i<=NF;i++) if ($i ~ /\.timer$/) print $i}')"
 timers_json='[]'
 for u in $timers_list; do
   timers_json="$(jq -n --arg u "$u" --argjson a "$timers_json" '$a+[$u]')"

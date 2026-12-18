@@ -20,6 +20,9 @@ bash -n "$EXPORTER" || fail "exporter passes bash -n"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 
+# Isolate from any real host baseline/snapshot (paths are overridable).
+export SPECTRE_STABILITY_ROOT="$T/empty-root"
+
 # --- missing files: valid output with zeros, exit 0 ---
 "$EXPORTER" "$T/missing" >/dev/null 2>&1
 rc=$?

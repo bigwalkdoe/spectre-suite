@@ -42,7 +42,7 @@ last_run_epoch=0
 if [ -r "$SNAPSHOT_FILE" ]; then
   last_run="$(jget "$SNAPSHOT_FILE" '.schema.collected_at // empty')"
   # epoch from ISO timestamp
-  if [ -n "$last_run" ] && have_cmd date; then
+  if [ -n "$last_run" ] && command -v date >/dev/null 2>&1; then
     last_run_epoch="$(date -d "$last_run" +%s 2>/dev/null || echo 0)"
   else
     last_run_epoch=0

@@ -57,7 +57,6 @@ run_stage() {
 
 # Phase 1: collect
 run_stage "collect"
-COLLECT_ARGS=()
 [ -n "$SNAPSHOT_FILE_ARG" ] || SNAPSHOT_FILE_ARG="$SNAPSHOT_FILE"
 # collect writes to SNAPSHOT_FILE by default; pass --out for custom path.
 if [ -x "$COLLECT" ]; then

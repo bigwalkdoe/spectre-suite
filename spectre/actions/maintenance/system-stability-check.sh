@@ -67,7 +67,6 @@ if [ "$bh" != "$sh" ]; then
 fi
 
 # --- disk."/".use_percent ---
-key="/"
 bu="$(jget "$BASELINE" ".disk[\"\\/\"].use_percent // empty")"
 su="$(jget "$SNAPSHOT" ".disk[\"\\/\"].use_percent // empty")"
 [ -z "$bu" ] && bu=""
@@ -80,7 +79,6 @@ if [ "$bu" != "$su" ] && [ -n "$su" ]; then
 fi
 
 # --- memory swap ---
-bt="$(jget "$BASELINE" '.memory.swap_total_kb // empty')"
 bu="$(jget "$BASELINE" '.memory.swap_used_kb // empty')"
 st="$(jget "$SNAPSHOT" '.memory.swap_total_kb // empty')"
 su="$(jget "$SNAPSHOT" '.memory.swap_used_kb // empty')"

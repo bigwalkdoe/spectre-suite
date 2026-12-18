@@ -114,7 +114,6 @@ if [ "$bu" != "$su" ] && [ -n "$su" ]; then
 fi
 
 # --- memory swap ---
-bt="$(jget "$BASELINE" '.memory.swap_total_kb // empty')"
 bu_b="$(jget "$BASELINE" '.memory.swap_used_kb // empty')"
 st="$(jget "$SNAPSHOT" '.memory.swap_total_kb // empty')"
 su="$(jget "$SNAPSHOT" '.memory.swap_used_kb // empty')"

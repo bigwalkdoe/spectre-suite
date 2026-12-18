@@ -4,7 +4,6 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
-LIB="$PROJECT_ROOT/spectre/actions/maintenance/lib.sh"
 COLLECT="$PROJECT_ROOT/spectre/actions/maintenance/collect.sh"
 
 PASS=0
