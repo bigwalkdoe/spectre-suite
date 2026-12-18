@@ -26,7 +26,6 @@ FULL_TIMER="spectre-stability-full.timer"
 WEEKLY_SERVICE="spectre-security-weekly.service"
 WEEKLY_TIMER="spectre-security-weekly.timer"
 SECURITY_MONITOR_TIMER="security-monitor.timer"
-SECURITY_MONITOR_SERVICE="security-monitor.service"
 
 CHECK_JOB="maintenance/system-stability-check"
 FULL_JOB="maintenance/system-stability-full"
@@ -36,9 +35,8 @@ CHECK_ON_CALENDAR="${STABILITY_CHECK_ON_CALENDAR:-*-*-* *:0/15:00}"
 FULL_ON_CALENDAR="${STABILITY_FULL_ON_CALENDAR:-*-*-* 03:30:00}"
 WEEKLY_ON_CALENDAR="${STABILITY_WEEKLY_ON_CALENDAR:-*-*-* 04:30:00}"
 
-# Helper/policy source files (same dir as this installer)
+# Helper source files (same dir as this installer)
 HELPER_SRC="${SCRIPT_DIR}/spectre-stability-privileged.sh"
-POLICY_SRC="${SCRIPT_DIR}/polkit-policy-stability.xml"
 INSTALL_PRIV="${SCRIPT_DIR}/install-system-stability-privileged.sh"
 
 usage() {
@@ -211,9 +209,7 @@ uninstall_units() {
   for u in "$FULL_TIMER" "$WEEKLY_TIMER"; do
     systemctl disable --now "$u" 2>/dev/null || true
   done
-  for u in "$CHECK_TIMER"; do
-    systemctl --user disable --now "$u" 2>/dev/null || true
-  done
+  systemctl --user disable --now "$CHECK_TIMER" 2>/dev/null || true
   rm -f "$SYSTEM_UNIT_DIR/$FULL_SERVICE" "$SYSTEM_UNIT_DIR/$FULL_TIMER" \
         "$SYSTEM_UNIT_DIR/$WEEKLY_SERVICE" "$SYSTEM_UNIT_DIR/$WEEKLY_TIMER" \
         "$USER_UNIT_DIR/$CHECK_SERVICE" "$USER_UNIT_DIR/$CHECK_TIMER"

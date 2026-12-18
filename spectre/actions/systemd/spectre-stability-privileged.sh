@@ -5,7 +5,6 @@
 # Fixed operations only; no shell commands, arbitrary paths, or arguments.
 set -euo pipefail
 
-HELPER_VERSION="1"
 LOCK_DIR="/run/lock"
 LOCK_FILE="${LOCK_DIR}/spectre-stability-privileged.lock"
 AUDIT_LOG="/var/log/spectre-stability/audit.log"
@@ -38,7 +37,7 @@ is_critical_unit() {
   local unit="$1"
   [ -n "$unit" ] || return 0
   case "$unit" in
-    sshd|NetworkManager|gdm|sddm|logind|firewalld|auditd|cron|crond|chronyd|systemd-*|systemd-*.*|plasma*|plymouth*)
+    sshd|NetworkManager|gdm|sddm|logind|firewalld|auditd|cron|crond|chronyd|systemd-*|plasma*|plymouth*)
       return 0 ;;
   esac
   return 1

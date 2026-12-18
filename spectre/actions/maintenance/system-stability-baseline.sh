@@ -42,7 +42,7 @@ shift
 parse_common_flags "$@"
 
 do_capture() {
-  local src="" out="" a
+  local src="" out=""
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --snapshot)
@@ -74,7 +74,7 @@ do_capture() {
 }
 
 do_approve() {
-  local file="" yes=0 a
+  local file="" yes=0
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --yes) yes=1 ;;

@@ -13,7 +13,9 @@
 # through the pkexec helper; the dispatcher itself is never run as root for
 # these jobs.
 
-STABILITY_SCHEMA_VERSION=1
+# The path variables below are consumed by the sourcing action scripts.
+# shellcheck disable=SC2034
+
 
 stability_default_root() {
   if [ -n "${SPECTRE_STABILITY_ROOT:-}" ]; then
@@ -136,7 +138,7 @@ is_critical_unit() {
   local unit="${1:-}"
   [ -n "$unit" ] || return 0
   case "$unit" in
-    sshd|NetworkManager|gdm|sddm|logind|firewalld|auditd|cron|crond|cron.service|crond.service|chronyd|systemd-*|systemd-*.*|plasma*|plymouth*)
+    sshd|NetworkManager|gdm|sddm|logind|firewalld|auditd|cron|crond|cron.service|crond.service|chronyd|systemd-*|plasma*|plymouth*)
       return 0
       ;;
   esac

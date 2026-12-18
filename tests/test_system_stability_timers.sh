@@ -74,7 +74,7 @@ rc=$?
 if [ "$rc" -eq 2 ]; then pass "invalid flag exits 2"; else fail "invalid flag rc=$rc (want 2)"; fi
 
 # --- --migrate-security-monitor without --apply: print only, no mutating verbs ---
-mig_out="$("$INSTALLER" --migrate-security-monitor 2>&1)"
+"$INSTALLER" --migrate-security-monitor 2>&1
 rc=$?
 if [ "$rc" -eq 0 ]; then pass "migrate without --apply exits 0"; else fail "migrate rc=$rc"; fi
 

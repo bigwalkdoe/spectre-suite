@@ -64,7 +64,6 @@ if [ "$bh" != "$sh" ]; then
 fi
 
 # --- disk."/".use_percent ---
-key="/"
 bu="$(jget "$BASELINE" ".disk[\"\\/\"].use_percent // empty")"
 su="$(jget "$SNAPSHOT" ".disk[\"\\/\"].use_percent // empty")"
 [ -z "$bu" ] && bu=""
