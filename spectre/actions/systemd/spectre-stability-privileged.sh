@@ -59,6 +59,10 @@ valid_sysctl_key() {
 
 valid_sysctl_value() {
   local key="$1" val="$2"
+  # Reject non-integer values before the numeric range check.
+  case "$val" in
+    ''|*[!0-9]*) return 1 ;;
+  esac
   case "$key" in
     vm.swappiness) [ "$val" -ge 0 ] 2>/dev/null && [ "$val" -le 100 ] 2>/dev/null ;;
     vm.vfs_cache_pressure) [ "$val" -ge 0 ] 2>/dev/null && [ "$val" -le 1000 ] 2>/dev/null ;;
@@ -120,14 +124,16 @@ op_sysctl_set() {
 
   sysctl -w "$key=$val" >/dev/null 2>&1 || die 1 "sysctl -w $key=$val failed"
 
-  # Persist
+  # Persist (temp file created in the root-owned rollback dir, not /tmp).
   local tmp
-  tmp="$(mktemp)"
+  tmp="$(mktemp "$ROLLBACK_DIR/.sysctl-stability.XXXXXX")"
   if [ -r "$PERSIST_SYSCTL" ]; then
     grep -vE "^[[:space:]]*${key}[[:space:]]*=" "$PERSIST_SYSCTL" > "$tmp" 2>/dev/null || true
   fi
   printf '%s = %s\n' "$key" "$val" >> "$tmp"
   mv "$tmp" "$PERSIST_SYSCTL"
+  chown root:root "$PERSIST_SYSCTL"
+  chmod 644 "$PERSIST_SYSCTL"
 
   audit_log "sysctl-set applied" "$key=$val (old=$current)"
   echo "applied: $key=$val (old=$current)"
@@ -143,7 +149,7 @@ op_cleanup_temp() {
   local count=0
   local deleted=0
   local sampled=()
-  local f
+  local f rf
   while IFS= read -r f; do
     count=$((count + 1))
     [ ${#sampled[@]} -lt 5 ] && sampled+=("$f")
@@ -154,6 +160,12 @@ op_cleanup_temp() {
     [ "$count" -le "$max_files" ] && to_delete="$count" || to_delete="$max_files"
     local i=0
     while IFS= read -r f; do
+      # Defense in depth: never delete anything whose resolved path escapes $root.
+      rf="$(readlink -f -- "$f" 2>/dev/null || true)"
+      case "$rf" in
+        "$root"|"$root"/*) ;;
+        *) continue ;;
+      esac
       [ "$i" -ge "$to_delete" ] && break
       rm -f -- "$f" 2>/dev/null && deleted=$((deleted + 1)) || true
       i=$((i + 1))
