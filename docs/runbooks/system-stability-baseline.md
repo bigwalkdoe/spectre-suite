@@ -7,8 +7,8 @@ This runbook covers the system stability baseline feature (collect → baseline 
 | Item | Path |
 |---|---|
 | Helper (root-owned, fixed operations only) | `/usr/local/libexec/spectre-stability-privileged` (0755, root:root) |
-| Polkit policy annotation | `/usr/share/polkit-1/actions/org.freedesktop.policykit.policy` (`annotate key="org.freedesktop.policykit.exec.path" type="str">/usr/local/libexec/spectre-stability-privileged`) |
-| Pre-edit polkit policy (rollback) | `/var/backups/spectre/policy/org.freedesktop.policykit.policy.pre-edit` |
+| Dedicated narrow polkit rule | `/usr/share/polkit-1/actions/org.spectre.stability.policy` (action `org.spectre.stability.privileged`, `allow_active=yes`, `allow_inactive=no`, `allow_any=no`, annotates `org.freedesktop.policykit.exec.path` = helper path) |
+| Shipped polkit policy | `/usr/share/polkit-1/actions/org.freedesktop.policykit.policy` (unchanged; pre-edit backup at `/var/backups/spectre/policy/org.freedesktop.policykit.policy.pre-edit`) |
 | Remediation allowlist | `/etc/spectre-stability/allowlist.conf` (one unit name per line; `#` comments and blank lines ignored) |
 | State root | `/var/lib/spectre/system-stability/` (`baseline.json`, `baseline.meta.json`, `candidate.json`, `state/latest.json`, `rollback/`, `backups/`) |
 | Audit log | `/var/log/spectre-stability/audit.log` |
@@ -69,9 +69,8 @@ systemctl disable --now spectre-stability-full.timer
 systemctl --user disable --now spectre-stability-check.timer
 # Remove the helper (root)
 rm -f /usr/local/libexec/spectre-stability-privileged
-# Revert the polkit annotation (restore pre-edit policy)
-cp /var/backups/spectre/policy/org.freedesktop.policykit.policy.pre-edit \
-   /usr/share/polkit-1/actions/org.freedesktop.policykit.policy
+# Remove the narrow polkit rule (leaves the shipped org.freedesktop.policykit.policy untouched)
+rm -f /usr/share/polkit-1/actions/org.spectre.stability.policy
 # Restore sysctl values from the rollback dir (see helper sysctl-set rollback)
 # Restore the previous baseline from <root>/backups/baseline-<timestamp>.json
 ```

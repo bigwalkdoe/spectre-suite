@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD polkit Policy Configuration 1.0//EN" "http://www.freedesktop.org/software/polkit/policyconfig-1.dtd">
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD polkit Policy Configuration 1.0//EN" "http://freedesktop.org/software/polkit/policyconfig-1.dtd">
 <policyconfig>
   <vendor>Spectre Suite</vendor>
   <vendor_url>http://github.com/bigwalkdoe/spectre-suite</vendor_url>
-  <action id="org.freedesktop.policykit.exec">
+  <action id="org.spectre.stability.privileged">
     <description>Run the spectre-stability-privileged helper</description>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>
       <allow_active>yes</allow_active>
-      <annotate key="org.freedesktop.policykit.exec.path" type="str">/usr/local/libexec/spectre-stability-privileged</annotate>
     </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path" type="str">/usr/local/libexec/spectre-stability-privileged</annotate>
   </action>
 </policyconfig>
