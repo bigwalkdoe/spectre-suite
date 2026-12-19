@@ -41,6 +41,7 @@
 - [Monitoring stack](#-monitoring-stack)
 - [Restic](#-restic-adopted)
 - [Security & metrics notes](#-security--metrics-notes)
+- [System stability baseline](#-system-stability-baseline)
 - [Project layout](#-project-layout)
 - [Testing](#-testing)
 - [Documentation](#-documentation)
@@ -367,6 +368,14 @@ opa check spectre/policies/
 
 ---
 
+## ▸ System stability baseline
+
+System stability baseline: collect snapshots, capture/approve an explicit baseline at `/var/lib/spectre/system-stability/`, compare drift (report-only), and remediate through a narrow allowlist via the root-owned pkexec helper (`/usr/local/libexec/spectre-stability-privileged` + polkit annotation). Timers: 15-minute user check (`spectre-stability-check`), daily 03:30 system full run (`spectre-stability-full`), weekly security run (`spectre-security-weekly`); the every-15-minute `security-monitor` is masked after migration. `spectre_stability_*` metrics are exported by the metrics exporter.
+
+Full rollout phases, allowlist reference, kill switch, rollback, and the security-monitor migration command: [`docs/runbooks/system-stability-baseline.md`](docs/runbooks/system-stability-baseline.md).
+
+---
+
 ## ◇ Project layout
 
 ```text
@@ -436,6 +445,7 @@ A sample user unit is provided at `systemd/spectre-api.service`. Full endpoint a
 | [`docs/API.md`](docs/API.md) | Suite API: endpoints, auth, env gates |
 | [`docs/DISASTER_RECOVERY.md`](docs/DISASTER_RECOVERY.md) | RTO/RPO and recovery procedures |
 | [`docs/RUNBOOKS.md`](docs/RUNBOOKS.md) | Incident runbooks |
+| [`docs/runbooks/system-stability-baseline.md`](docs/runbooks/system-stability-baseline.md) | System stability baseline runbook (rollout phases, allowlist, kill switch, rollback, security-monitor migration) |
 | [`docs/TESTING_AND_CICD.md`](docs/TESTING_AND_CICD.md) | Test suite and CI/CD |
 | [`docs/ADVANCED_SECURITY_FEATURES.md`](docs/ADVANCED_SECURITY_FEATURES.md) | IDS/IPS, threat detection notes |
 | [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Troubleshooting guide |
