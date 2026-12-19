@@ -470,6 +470,7 @@
     "summary": "Run every security job and report findings",
     "sudo": true,
     "mutates": true,
+    "timeout": 3600,
     "concurrency": "forbid",
     "replaces": [
       "system:security-scan.service",

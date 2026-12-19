@@ -100,12 +100,35 @@ check_docker_disk() {
     fi
 }
 
+# Reclaim space from stale Docker images. Dangling images are always
+# pruned; unused images older than a week are pruned when the disk is at
+# warning level or worse. Never removes images in use by a container.
+prune_docker() {
+    local usage="${1:-0}"
+    log "Pruning stale Docker images (dangling always, unused >7d when >= ${WARNING_THRESHOLD}%)..."
+
+    if ! command -v docker &> /dev/null; then
+        log "INFO: Docker not installed"
+        return 0
+    fi
+
+    docker image prune -f >/dev/null 2>&1 || true
+    if [ "$usage" -ge "$WARNING_THRESHOLD" ]; then
+        docker image prune -a --filter until=168h -f >/dev/null 2>&1 || true
+    fi
+
+    log "Docker disk after prune:"
+    docker system df 2>/dev/null | tail -5 | while IFS= read -r line; do
+        log "  $line"
+    done || true
+}
+
 # Main disk space check
 main() {
     log "=========================================="
     log "Disk Space Check Started"
     log "=========================================="
-    
+
     # Check root filesystem
     local root_usage
     root_usage=$(get_disk_usage "/")
@@ -113,12 +136,16 @@ main() {
     root_available=$(get_available_space "/")
     local root_human
     root_human=$(get_disk_usage_human "/")
-    
+
     log "Root filesystem: ${root_human} (${root_usage}% used, ${root_available} available)"
-    
+
+    # Remediate before reporting failure so the check can actually free space.
+    local rc=0
+    prune_docker "$root_usage"
+
     if [[ "$root_usage" -ge "$CRITICAL_THRESHOLD" ]]; then
         log "CRITICAL: Root filesystem is ${root_usage}% full"
-        exit 2
+        rc=2
     elif [[ "$root_usage" -ge "$WARNING_THRESHOLD" ]]; then
         log "WARNING: Root filesystem is ${root_usage}% full"
     else
@@ -156,7 +183,7 @@ main() {
     
     if [[ "$root_inodes" -ge "$CRITICAL_THRESHOLD" ]]; then
         log "CRITICAL: Root inode table is ${root_inodes}% full"
-        exit 2
+        rc=2
     elif [[ "$root_inodes" -ge "$WARNING_THRESHOLD" ]]; then
         log "WARNING: Root inode table is ${root_inodes}% full"
     fi
@@ -178,7 +205,7 @@ main() {
     log "Disk Space Check Completed"
     log "=========================================="
     
-    exit 0
+    exit "$rc"
 }
 
 # Run main function
