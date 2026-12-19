@@ -6,7 +6,7 @@ set -euo pipefail
 HELPER_SRC="/home/deon/dev/github/spectre-suite/spectre/actions/systemd/spectre-stability-privileged.sh"
 HELPER_DST="/usr/local/libexec/spectre-stability-privileged"
 POLICY_SRC="/home/deon/dev/github/spectre-suite/spectre/actions/systemd/polkit-policy-stability.xml"
-POLICY_DST="/usr/share/polkit-1/actions/org.freedesktop.policykit.exec.policy"
+POLICY_DST="/usr/share/polkit-1/actions/org.spectre.stability.policy"
 
 usage() {
   cat <<EOF
