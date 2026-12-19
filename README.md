@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge"></a>
+  <a href="LICENSE"><img alt="License: Proprietary" src="https://img.shields.io/badge/License-Proprietary-6b7280?style=for-the-badge"></a>
   <a href="pyproject.toml"><img alt="Version 1.2.0" src="https://img.shields.io/badge/Version-1.2.0-0ea5e9?style=for-the-badge"></a>
   <a href="pyproject.toml"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white"></a>
   <a href="https://www.linux.org/"><img alt="Linux" src="https://img.shields.io/badge/Platform-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=111827"></a>
@@ -454,7 +454,9 @@ A sample user unit is provided at `systemd/spectre-api.service`. Full endpoint a
 
 ## ▸ License
 
-MIT, see [`LICENSE`](LICENSE).
+Proprietary, see [`LICENSE`](LICENSE). Source is visible for evaluation and
+integration; use, modification, and distribution are governed by the
+proprietary license.
 
 <p align="center">
   <sub>┄┄┄  spectre suite  ·  keep runtime truth authoritative  ·  <code>spectre actions verify</code>  ┄┄┄</sub>
@@ -462,4 +464,4 @@ MIT, see [`LICENSE`](LICENSE).
 
 ## License
 
-Free to use locally. For supported/licensed use, get a license at [Arcvanti Devtools](https://arcvanti-devtools.fly.dev/catalog/) — or get the [Bundle](https://arcvanti-devtools.fly.dev/catalog/) for all tools.
+Evaluate locally. For supported/production use, get a commercial license at [Arcvanti Devtools](https://arcvanti-devtools.fly.dev/catalog/) — or get the [Bundle](https://arcvanti-devtools.fly.dev/catalog/) for all tools.

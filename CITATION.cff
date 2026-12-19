@@ -3,7 +3,7 @@ message: "If you use Spectre Suite in your work, please cite it using the metada
 title: "Spectre Suite"
 type: software
 version: "1.0.2"
-license: MIT
+license: LicenseRef-Proprietary
 repository-code: "https://github.com/bigwalkdoe/spectre-suite"
 url: "https://github.com/bigwalkdoe/spectre-suite"
 abstract: "Linux system maintenance, backup, and monitoring automation — dispatched through one truthful CLI."

@@ -7,7 +7,7 @@ name = "spectre"
 version = "1.2.0"
 description = "Spectre - Autonomous AI Engineering Operating System for Fedora Linux (unified suite + agent)"
 readme = "README.md"
-license = {text = "MIT"}
+license = {text = "Proprietary"}
 requires-python = ">=3.11"
 authors = [
     {name = "Spectre Contributors"},
@@ -17,7 +17,7 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Intended Audience :: System Administrators",
-    "License :: OSI Approved :: MIT License",
+    "License :: Other/Proprietary",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",

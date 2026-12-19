@@ -26,6 +26,9 @@ All notable changes to the spectre-suite project will be documented in this file
 - Dashboard trends/reports: persisted global time-range behavior and improved report query/no-data alignment; cAdvisor enablement documented as tuned/opt-in due to prior CPU impact.
 - Documentation: updated dashboard/root docs and edge-hardening guidance for sharing profiles, ops workflows, and observability caveats.
 
+### Changed
+- License: relicensed from MIT to proprietary (all rights reserved); commercial licenses are offered through Arcvanti Devtools.
+
 ## [1.1.1] - 2026-12-05
 
 ### Added
