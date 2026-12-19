@@ -3,12 +3,16 @@
 <policyconfig>
   <vendor>Spectre Suite</vendor>
   <vendor_url>http://github.com/bigwalkdoe/spectre-suite</vendor_url>
+  <!-- Narrow, dedicated action for the stability helper only. Access is
+       granted exclusively by the polkit rule below to members of the
+       spectre system group (active local sessions). The shipped
+       org.freedesktop.policykit.exec action is left untouched. -->
   <action id="org.spectre.stability.privileged">
     <description>Run the spectre-stability-privileged helper</description>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>
-      <allow_active>yes</allow_active>
+      <allow_active>no</allow_active>
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path" type="str">/usr/local/libexec/spectre-stability-privileged</annotate>
   </action>

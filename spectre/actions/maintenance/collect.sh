@@ -175,5 +175,12 @@ for f in "$SEC_DIR"/*.json; do
 done
 printf '%s' "$merged" > "$OUT_FILE" || { echo "collect: cannot write $OUT_FILE" >&2; exit 1; }
 
+# Harden snapshot permissions when running as root: readable only by root and
+# the spectre group so the user-context check job can read it (not world-readable).
+if [ "$(id -u)" -eq 0 ] && command -v chown >/dev/null 2>&1; then
+  chown root:spectre "$OUT_FILE" 2>/dev/null || true
+  chmod 640 "$OUT_FILE" 2>/dev/null || true
+fi
+
 stability_info "snapshot written: $OUT_FILE"
 exit 0
