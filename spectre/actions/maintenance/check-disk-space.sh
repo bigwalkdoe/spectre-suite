@@ -6,6 +6,7 @@ set -euo pipefail
 
 CRITICAL_THRESHOLD=90
 WARNING_THRESHOLD=80
+AUTO_PRUNE_THRESHOLD=85
 # This unit runs as the owner user, which cannot write /var/log, so every single log line
 # came back as "tee: /var/log/disk-space-check.log: Permission denied" and the
 # real output was buried in it. And the assignment was duplicated verbatim, which
@@ -105,7 +106,7 @@ check_docker_disk() {
 # warning level or worse. Never removes images in use by a container.
 prune_docker() {
     local usage="${1:-0}"
-    log "Pruning stale Docker images (dangling always, unused >7d when >= ${WARNING_THRESHOLD}%)..."
+    log "Pruning stale Docker images (dangling always; unused >7d when >= ${AUTO_PRUNE_THRESHOLD}%)..."
 
     if ! command -v docker &> /dev/null; then
         log "INFO: Docker not installed"
@@ -113,7 +114,7 @@ prune_docker() {
     fi
 
     docker image prune -f >/dev/null 2>&1 || true
-    if [ "$usage" -ge "$WARNING_THRESHOLD" ]; then
+    if [ "$usage" -ge "$AUTO_PRUNE_THRESHOLD" ]; then
         docker image prune -a --filter until=168h -f >/dev/null 2>&1 || true
     fi
 
