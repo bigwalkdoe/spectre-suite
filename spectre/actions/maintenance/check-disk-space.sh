@@ -101,27 +101,112 @@ check_docker_disk() {
     fi
 }
 
-# Reclaim space from stale Docker images. Dangling images are always
-# pruned; unused images older than a week are pruned when the disk is at
-# warning level or worse. Never removes images in use by a container.
-prune_docker() {
-    local usage="${1:-0}"
-    log "Pruning stale Docker images (dangling always; unused >7d when >= ${AUTO_PRUNE_THRESHOLD}%)..."
+# General cleanup of regenerable caches and old temp files. Never touches
+# user data (documents, projects, downloads, trash, databases, docker volumes).
+CLEANUP_DRY_RUN="${CLEANUP_DRY_RUN:-0}"
 
-    if ! command -v docker &> /dev/null; then
-        log "INFO: Docker not installed"
+cleanup_run() {
+    if [ "$CLEANUP_DRY_RUN" = "1" ]; then
+        log "  [dry-run] would run: $*"
+        return 0
+    fi
+    if "$@" >/dev/null 2>&1; then
+        log "  ok: $*"
+    else
+        log "  skipped/failed: $*"
+    fi
+    return 0
+}
+
+general_cleanup() {
+    log "Cleaning regenerable caches and old temp files (no user data)..."
+
+    # User-level package caches (regenerable)
+    if command -v pip3 >/dev/null 2>&1; then cleanup_run pip3 cache purge
+    elif command -v pip >/dev/null 2>&1; then cleanup_run pip cache purge; fi
+    if command -v npm >/dev/null 2>&1; then cleanup_run npm cache clean --force; fi
+    if command -v yarn >/dev/null 2>&1; then cleanup_run yarn cache clean; fi
+    if command -v pnpm >/dev/null 2>&1; then cleanup_run pnpm store prune; fi
+    if command -v uv >/dev/null 2>&1; then cleanup_run uv cache clean; fi
+    if command -v go >/dev/null 2>&1; then cleanup_run go clean -cache; fi
+
+    # User journal: keep the last two weeks (regenerable logs)
+    if command -v journalctl >/dev/null 2>&1; then
+        if [ "$CLEANUP_DRY_RUN" = "1" ]; then
+            log "  [dry-run] would vacuum user journal (>2w)"
+        else
+            cleanup_run journalctl --user --vacuum-time=2weeks
+        fi
+    fi
+
+    # Root-owned cleaners only with passwordless sudo (this unit runs as the user)
+    if sudo -n true 2>/dev/null; then
+        if command -v dnf >/dev/null 2>&1; then cleanup_run sudo -n dnf clean all; fi
+        if command -v apt-get >/dev/null 2>&1; then cleanup_run sudo -n apt-get clean; fi
+        if [ "$CLEANUP_DRY_RUN" != "1" ] && command -v journalctl >/dev/null 2>&1; then
+            cleanup_run journalctl --vacuum-time=2weeks
+        fi
+    else
+        log "  skipped root-owned cleaners (needs sudo)"
+    fi
+
+    # Old temp files, only where /tmp and /var/tmp share the root filesystem
+    local tmp root_src tmp_src n
+    root_src=$(findmnt -n -o SOURCE -T / 2>/dev/null || true)
+    for tmp in /tmp /var/tmp; do
+        [ -d "$tmp" ] || continue
+        tmp_src=$(findmnt -n -o SOURCE -T "$tmp" 2>/dev/null || true)
+        if [ -n "$tmp_src" ] && [ -n "$root_src" ] && [ "$tmp_src" != "$root_src" ]; then
+            log "  skipping $tmp (separate mount; not root space)"
+            continue
+        fi
+        if [ "$CLEANUP_DRY_RUN" = "1" ]; then
+            n=$(find "$tmp" -xdev -type f -mtime +7 2>/dev/null | wc -l)
+            log "  [dry-run] would delete ${n} file(s) older than 7d from $tmp"
+        else
+            find "$tmp" -xdev -type f -mtime +7 -delete 2>/dev/null \
+                && log "  removed temp files older than 7d from $tmp" || true
+        fi
+    done
+    return 0
+}
+
+# Automatic cleanup at/after AUTO_PRUNE_THRESHOLD (85%): docker images plus
+# general caches/temp. Below the threshold nothing is deleted.
+autoprune() {
+    local usage="${1:-0}"
+    if [ "$usage" -lt "$AUTO_PRUNE_THRESHOLD" ]; then
+        log "Disk at ${usage}% (< ${AUTO_PRUNE_THRESHOLD}%): skipping automatic cleanup"
         return 0
     fi
 
-    docker image prune -f >/dev/null 2>&1 || true
-    if [ "$usage" -ge "$AUTO_PRUNE_THRESHOLD" ]; then
-        docker image prune -a --filter until=168h -f >/dev/null 2>&1 || true
+    local before after
+    before=$(df --output=avail / 2>/dev/null | tail -1)
+
+    log "Disk at ${usage}% (>= ${AUTO_PRUNE_THRESHOLD}%): running automatic cleanup..."
+
+    if command -v docker &> /dev/null; then
+        if [ "$CLEANUP_DRY_RUN" = "1" ]; then
+            log "  [dry-run] would run: docker image prune -f; docker image prune -a --filter until=168h"
+        else
+            docker image prune -f >/dev/null 2>&1 || true
+            docker image prune -a --filter until=168h -f >/dev/null 2>&1 || true
+            log "Docker disk after image prune:"
+            docker system df 2>/dev/null | tail -5 | while IFS= read -r line; do log "  $line"; done || true
+        fi
+    else
+        log "INFO: Docker not installed"
     fi
 
-    log "Docker disk after prune:"
-    docker system df 2>/dev/null | tail -5 | while IFS= read -r line; do
-        log "  $line"
-    done || true
+    general_cleanup
+
+    if [ "$CLEANUP_DRY_RUN" != "1" ]; then
+        after=$(df --output=avail / 2>/dev/null | tail -1)
+        if [ -n "$before" ] && [ -n "$after" ]; then
+            log "Free space on / (1K-blocks): ${before} -> ${after}"
+        fi
+    fi
+    return 0
 }
 
 # Main disk space check
@@ -142,7 +227,7 @@ main() {
 
     # Remediate before reporting failure so the check can actually free space.
     local rc=0
-    prune_docker "$root_usage"
+    autoprune "$root_usage"
 
     if [[ "$root_usage" -ge "$CRITICAL_THRESHOLD" ]]; then
         log "CRITICAL: Root filesystem is ${root_usage}% full"
@@ -208,6 +293,12 @@ main() {
     
     exit "$rc"
 }
+
+if [ "${1:-}" = "--cleanup-dry-run" ]; then
+    CLEANUP_DRY_RUN=1
+    general_cleanup
+    exit 0
+fi
 
 # Run main function
 main "$@"
