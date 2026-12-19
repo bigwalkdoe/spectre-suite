@@ -121,6 +121,15 @@ if ! command -v docker >/dev/null 2>&1; then
     exit 0
 fi
 
+# Automated/timer runs must not rewrite /etc/docker/daemon.json: a bad merge
+# (the previous version appended userns-remap after the JSON closing brace,
+# leaving an invalid config and Docker unable to start) is a host-wide outage.
+# Interactive runs opt in with SECURITY_DOCKER_DAEMON=1.
+if [ "${SECURITY_DOCKER_DAEMON:-0}" != "1" ] && [ ! -t 0 ]; then
+    echo "Non-interactive run: skipping /etc/docker/daemon.json rewrite (set SECURITY_DOCKER_DAEMON=1 to apply)."
+    exit 0
+fi
+
 # Create Docker daemon security configuration
 sudo bash -c 'cat > /etc/docker/daemon-security.json << "EOF"
 {
@@ -155,11 +164,10 @@ else
     sudo cp /etc/docker/daemon-security.json /etc/docker/daemon.json
 fi
 
-# Configure Docker user namespace remapping (optional, enhanced security)
-echo "Configuring Docker user namespace remapping..."
-sudo bash -c 'cat >> /etc/docker/daemon.json << "EOF"
-  "userns-remap": "default"
-EOF' 2>/dev/null || echo "Could not configure user namespace remapping"
+# Note: userns-remap is intentionally not appended here. The previous version
+# appended it after the JSON closing brace, producing an invalid daemon.json
+# and preventing Docker from starting. Enable it manually only if your
+# containers are known to work with user namespace remapping.
 
 # Set up Docker daemon reload based on distribution
 echo "Docker security policies configured."

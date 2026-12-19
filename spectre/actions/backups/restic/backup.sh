@@ -143,9 +143,9 @@ fi
 ART_TARGETS=()
 build_artifact_targets "$INCLUDE_FILE_ARTIFACTS" ART_TARGETS 2>/dev/null || true
 for p in ${ART_TARGETS[@]+"${ART_TARGETS[@]}"}; do BACKUP_TARGETS+=("$p"); done
-# Add dumps dir if it has content
-if [ -d "$DUMPS_DIR" ] && [ "$(ls -A "$DUMPS_DIR" 2>/dev/null)" ]; then
-  BACKUP_TARGETS+=("$DUMPS_DIR")
+# Add dumps dir if it has content (stable root, not the timestamped child)
+if [ -d "$DUMPS_ROOT" ] && [ "$(ls -A "$DUMPS_ROOT" 2>/dev/null)" ]; then
+  BACKUP_TARGETS+=("$DUMPS_ROOT")
 fi
 
 # Add backup artifact directories (created by backup-databases.sh, backup-docker-volumes.sh,
@@ -167,7 +167,7 @@ REMOTE_TARGETS=()
 if build_targets "$INCLUDE_FILE_REMOTE" REMOTE_TARGETS 2>/dev/null; then :; else REMOTE_TARGETS=(); fi
 # Always add these two small well-known dirs if they exist
 [ -d "/backups/databases" ] && REMOTE_TARGETS+=("/backups/databases")
-[ -d "$DUMPS_DIR" ] && [ "$(ls -A "$DUMPS_DIR" 2>/dev/null)" ] && REMOTE_TARGETS+=("$DUMPS_DIR")
+[ -d "$DUMPS_ROOT" ] && [ "$(ls -A "$DUMPS_ROOT" 2>/dev/null)" ] && REMOTE_TARGETS+=("$DUMPS_ROOT")
 
 # dedup (efficient shell function)
 dedup_arr() {

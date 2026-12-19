@@ -26,6 +26,11 @@ resolve_restic_dirs() {
   LOG_DIR="${LOG_DIR:-$STATE_DIR}"
   MARKER_DIR="${MARKER_DIR:-$STATE_DIR}"
   DUMPS_DIR="${DUMPS_DIR:-$STATE_DIR/dumps/$(date +%Y%m%d-%H%M%S)}"
+  # Backup the stable dumps root, not the per-run timestamped child: a target
+  # path that changes every run makes restic see "no parent snapshot" and
+  # re-read the entire filesystem every night. All dumps still land in
+  # $DUMPS_DIR; only the backed-up path is the stable root containing it.
+  DUMPS_ROOT="${DUMPS_ROOT:-$STATE_DIR/dumps}"
   mkdir -p "$CONFIG_DIR" "$STATE_DIR" "$BIN_DIR" "$LOG_DIR" "$MARKER_DIR" 2>/dev/null || true
 }
 

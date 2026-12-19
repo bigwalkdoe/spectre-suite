@@ -35,6 +35,7 @@ After=network-online.target
 Type=oneshot
 WorkingDirectory=$PROJECT_ROOT
 Environment=RESTIC_CONFIG=$RESTIC_CONFIG_DEFAULT
+Environment=RESTIC_SKIP_OFFSITE=1
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ExecStart=$SPECTRE_BIN run $SPECTRE_JOB
 Nice=10
