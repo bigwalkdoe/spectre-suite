@@ -70,8 +70,14 @@ jq -n --arg m "$cpu_model" --arg c "$cpu_cores" --arg t "$cpu_threads" --arg a "
 mem_total_kb="$(awk '/^MemTotal:/{print $2}' /proc/meminfo 2>/dev/null)"
 mem_avail_kb="$(awk '/^MemAvailable:/{print $2}' /proc/meminfo 2>/dev/null)"
 sw_total_kb="$(awk '/^SwapTotal:/{print $2}' /proc/meminfo 2>/dev/null)"
-sw_used_kb="$(awk '/^SwapUsed:/{print $2}' /proc/meminfo 2>/dev/null)"
-psi_full="$(cat /proc/pressure/cpu 2>/dev/null | awk '$1=="full"{print $2}')"
+sw_free_kb="$(awk '/^SwapFree:/{print $2}' /proc/meminfo 2>/dev/null)"
+# /proc/meminfo has no SwapUsed; compute it from total minus free.
+sw_used_kb=""
+if [ -n "$sw_total_kb" ] && [ -n "$sw_free_kb" ]; then
+  sw_used_kb=$((sw_total_kb - sw_free_kb))
+fi
+# Memory PSI has its own file; extract the numeric full-line value.
+psi_full="$(cat /proc/pressure/memory 2>/dev/null | awk '$1=="full"{for(i=2;i<=NF;i++) if ($i ~ /^avg10=/) {sub(/^avg10=/,"",$i); print $i; exit}}')"
 if [ -n "$mem_total_kb" ] || [ -n "$mem_avail_kb" ] || [ -n "$sw_total_kb" ] || [ -n "$sw_used_kb" ] || [ -n "$psi_full" ]; then
   jq -n --arg t "$mem_total_kb" --arg a "$mem_avail_kb" --arg s "$sw_total_kb" --arg u "$sw_used_kb" --arg p "$psi_full" \
     '{total_kb:($t|tonumber? // null),available_kb:($a|tonumber? // null),swap_total_kb:($s|tonumber? // null),swap_used_kb:($u|tonumber? // null),psi_full:($p|tonumber? // null)}' \

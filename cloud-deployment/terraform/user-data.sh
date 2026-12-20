@@ -87,7 +87,7 @@ ufw allow 80/tcp    # HTTP
 ufw allow 443/tcp   # HTTPS
 ufw allow 3002/tcp  # Grafana
 ufw allow 9090/tcp  # Prometheus
-ufw allow 8081/tcp  # Web Dashboard
+ufw allow 20160/tcp  # Web Dashboard (loopback-only bind in docker-compose.monitoring.yml)
 ufw --force enable
 
 # Configure fail2ban
@@ -262,8 +262,8 @@ echo ""
 PUBLIC_IP=$(curl -s http://169.254.169.254/latest/meta-data/public-ipv4 || echo "<instance-ip>")
 echo "Access Points:"
 echo "  Grafana, Prometheus and the dashboard bind to loopback only. Reach them via SSH tunnel:"
-printf '    ssh -L 3000:127.0.0.1:3000 -L 9090:127.0.0.1:9090 -L 8081:127.0.0.1:8081 ubuntu@%s\n' "$PUBLIC_IP"
-echo "  then open http://127.0.0.1:3002, :9090 and :8081 locally"
+printf '    ssh -L 3000:127.0.0.1:3000 -L 9090:127.0.0.1:9090 -L 20160:127.0.0.1:20160 ubuntu@%s\n' "$PUBLIC_IP"
+echo "  then open http://127.0.0.1:3002, :9090 and :20160 locally"
 echo ""
 echo "Next steps:"
 echo "  1. Change default Grafana password"

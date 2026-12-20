@@ -76,10 +76,11 @@ DRIFT_ARGS=(--snapshot "$SNAPSHOT_FILE_ARG")
 DRIFT_ARGS+=(--baseline "$BASELINE_FILE_ARG")
 [ "$JSON_OUT" -eq 1 ] && DRIFT_ARGS+=(--json)
 DRIFT_OUTPUT="$(mktemp)"
-if ! "$DRIFT" "${DRIFT_ARGS[@]}" > "$DRIFT_OUTPUT" 2>&1; then
-  drift_rc=$?
-else
+if "$DRIFT" "${DRIFT_ARGS[@]}" > "$DRIFT_OUTPUT" 2>&1; then
   drift_rc=0
+else
+  # Capture the drift exit status without inverting it: `!` would make $? 0.
+  drift_rc=$?
 fi
 cat "$DRIFT_OUTPUT" >&2
 rm -f "$DRIFT_OUTPUT"
