@@ -30,7 +30,7 @@ spectre run backups/backup-all
 ```
 
 - `install.sh` is root/host-mutating - review it before running; only `spectre` should be installed into `/usr/local/bin`.
-- Monitoring stack needs `.env` credentials: `cp .env.example .env`, then `docker compose -f docker-compose.monitoring.yml up -d`.
+- Monitoring stack needs `.env` credentials: `cp .env.example .env`, then replace the `generate-a-secure-password` / `generate-a-secure-token` placeholders with real values (and rebuild `POSTGRES_EXPORTER_DSN` to match `POSTGRES_PASSWORD`), then `docker compose -f docker-compose.monitoring.yml up -d`.
 
 ## The optimal loop
 
@@ -62,7 +62,7 @@ spectre run backups/backup-all
 | Security scans | `spectre run security/scan-docker-images`, `security/scan-dependencies` |
 | Hardening (root) | `sudo spectre run security/run-security-hardening` |
 | Notification setup | `spectre run setup-notification-channels -- --test` |
-| Suite API | `uvicorn spectre.api.main:app --host 127.0.0.1 --port 8106` |
+| Suite API | `SPECTRE_API_KEY="$(cat ~/.config/spectre/spectre-api-key)" uvicorn spectre.api.main:app --host 127.0.0.1 --port 8106` |
 
 ## Troubleshooting
 
