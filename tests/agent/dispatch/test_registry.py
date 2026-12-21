@@ -18,8 +18,8 @@ from spectre.dispatch.registry import (
 )
 
 
-def test_registry_has_90_jobs() -> None:
-    assert len(JOBS) == 90
+def test_registry_has_97_jobs() -> None:
+    assert len(JOBS) == 97
 
 
 def test_job_names_are_unique_and_sorted() -> None:
