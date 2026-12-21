@@ -40,6 +40,14 @@ app = typer.Typer(
     rich_markup_mode="rich",
 )
 
+
+@app.callback()
+def _license_gate() -> None:
+    """Enforce license when DEVTOOLS_ENFORCE=1."""
+    from spectre.license import check
+
+    check()
+
 # The dispatch layer's commands (`run`, `actions`) live in their own module and are
 # attached here, so main.py stays a table of contents rather than a second home for
 # everything spectre can do.
