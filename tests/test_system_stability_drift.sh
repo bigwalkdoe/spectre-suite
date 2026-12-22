@@ -70,6 +70,43 @@ EOF
 rc=$?
 if [ "$rc" -eq 2 ]; then pass "psi_full critical exits 2"; else fail "psi rc=$rc"; fi
 
+# --- failed unit resolved since baseline: info only, exit 0 ---
+cat > "$T/root/baseline.json" <<'EOF'
+{"schema":{"schema_version":1},"host":{"hostname":"testhost"},"disk":{"/":{"use_percent":85,"inodes_total":0,"inodes_used":0}},"memory":{"swap_total_kb":4096,"swap_used_kb":200,"psi_full":0},"systemd":{"failed_units":["old.service"]}}
+EOF
+cat > "$T/snap.json" <<'EOF'
+{"schema":{"schema_version":1},"host":{"hostname":"testhost"},"disk":{"/":{"use_percent":85,"inodes_total":0,"inodes_used":0}},"memory":{"swap_total_kb":4096,"swap_used_kb":200,"psi_full":0},"systemd":{"failed_units":[]}}
+EOF
+"$DRIFT" --snapshot "$T/snap.json" --json > "$T/out5.json" 2>/dev/null
+rc=$?
+if [ "$rc" -eq 0 ]; then pass "resolved failed unit exits 0"; else fail "resolved failed unit rc=$rc (want 0)"; fi
+if jq -e '[.findings[] | select(.severity=="critical")] | length == 0' "$T/out5.json" >/dev/null 2>&1; then
+  pass "resolved failed unit is not critical"
+else
+  fail "resolved failed unit reported critical"
+fi
+if jq -e '[.findings[] | select(.severity=="info" and (.note|contains("resolved")))] | length == 1' "$T/out5.json" >/dev/null 2>&1; then
+  pass "resolved failed unit reported as info"
+else
+  fail "resolved failed unit not reported as info"
+fi
+
+# --- failed unit new since baseline: critical, exit 2 ---
+cat > "$T/root/baseline.json" <<'EOF'
+{"schema":{"schema_version":1},"host":{"hostname":"testhost"},"disk":{"/":{"use_percent":85,"inodes_total":0,"inodes_used":0}},"memory":{"swap_total_kb":4096,"swap_used_kb":200,"psi_full":0},"systemd":{"failed_units":[]}}
+EOF
+cat > "$T/snap.json" <<'EOF'
+{"schema":{"schema_version":1},"host":{"hostname":"testhost"},"disk":{"/":{"use_percent":85,"inodes_total":0,"inodes_used":0}},"memory":{"swap_total_kb":4096,"swap_used_kb":200,"psi_full":0},"systemd":{"failed_units":["new.service"]}}
+EOF
+"$DRIFT" --snapshot "$T/snap.json" --json > "$T/out6.json" 2>/dev/null
+rc=$?
+if [ "$rc" -eq 2 ]; then pass "new failed unit exits 2"; else fail "new failed unit rc=$rc (want 2)"; fi
+if jq -e '[.findings[] | select(.severity=="critical" and (.actual|contains("new.service")))] | length == 1' "$T/out6.json" >/dev/null 2>&1; then
+  pass "new failed unit reported critical"
+else
+  fail "new failed unit not reported critical"
+fi
+
 echo
 echo "Task 4: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ] || exit 1

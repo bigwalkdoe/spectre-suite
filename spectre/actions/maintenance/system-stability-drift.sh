@@ -102,16 +102,23 @@ if [ "$spsi" -gt 0 ] 2>/dev/null; then
   add_finding critical "memory.psi_full" "$bpsi" "$spsi" "memory pressure (full) active"
 fi
 
-# --- systemd.failed_units: new failures are critical ---
+# --- systemd.failed_units: new failures are critical, resolved ones are info ---
 bf="$(jget "$BASELINE" '.systemd.failed_units // []')"
 sf="$(jget "$SNAPSHOT" '.systemd.failed_units // []')"
 tmp1="$(mktemp)"
 tmp2="$(mktemp)"
 printf '%s\n' "$bf" | jq -r '.[]' 2>/dev/null | sort -u > "$tmp1"
 printf '%s\n' "$sf" | jq -r '.[]' 2>/dev/null | sort -u > "$tmp2"
-newf="$(comm -23 "$tmp1" "$tmp2")"
+# comm -23 file1 file2 prints lines unique to file1. New failures are in the
+# current snapshot but not the baseline; the old code had this reversed and
+# reported resolved failures as new ones.
+newf="$(comm -23 "$tmp2" "$tmp1")"
 if [ -n "$newf" ]; then
   add_finding critical "systemd.failed_units" "[]" "$(echo "$newf" | tr '\n' ' ')" "new failed units: $(echo "$newf" | tr '\n' ' ')"
+fi
+resolvedf="$(comm -23 "$tmp1" "$tmp2")"
+if [ -n "$resolvedf" ]; then
+  add_finding info "systemd.failed_units" "$(echo "$bf" | tr '\n' ' ')" "$(echo "$sf" | tr '\n' ' ')" "failed units resolved since baseline: $(echo "$resolvedf" | tr '\n' ' ')"
 fi
 rm -f "$tmp1" "$tmp2"
 
