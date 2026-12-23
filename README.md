@@ -32,29 +32,29 @@
 
 ## Contents
 
-- [What Spectre Suite is](#-what-spectre-suite-is)
-- [Feature map](#-feature-map)
-- [Visuals & screenshots](#-visuals--screenshots)
-- [Quick start](#-quick-start)
-- [Unified dispatch model](#-unified-dispatch-model)
-- [Schedule reference](#-schedule-reference-host-dependent)
-- [Monitoring stack](#-monitoring-stack)
-- [Restic](#-restic-adopted)
-- [Security & metrics notes](#-security--metrics-notes)
-- [System stability baseline](#-system-stability-baseline)
-- [Project layout](#-project-layout)
-- [Testing](#-testing)
-- [Documentation](#-documentation)
-- [License](#-license)
+• [What Spectre Suite is](#-what-spectre-suite-is)
+• [Feature map](#-feature-map)
+• [Visuals & screenshots](#-visuals--screenshots)
+• [Quick start](#-quick-start)
+• [Unified dispatch model](#-unified-dispatch-model)
+• [Schedule reference](#-schedule-reference-host-dependent)
+• [Monitoring stack](#-monitoring-stack)
+• [Restic](#-restic-adopted)
+• [Security & metrics notes](#-security--metrics-notes)
+• [System stability baseline](#-system-stability-baseline)
+• [Project layout](#-project-layout)
+• [Testing](#-testing)
+• [Documentation](#-documentation)
+• [License](#-license)
 
 ## ▸ What Spectre Suite is
 
 Spectre Suite is a Linux operations suite for a single host (or a small set of hosts you manage). It provides one `spectre` command to run and inspect operational jobs for:
 
-- **Backups:** local backup jobs, Restic snapshot workflows, verification, and retention/prune helpers
-- **Monitoring:** Prometheus, Grafana, Alertmanager, exporters, and an operator web dashboard
-- **Security and maintenance:** hardening checks, scans, cleanup/health jobs, and reporting
-- **Control plane:** an authenticated local API used by the web dashboard and by `spectre-mcp`
+• **Backups:** local backup jobs, Restic snapshot workflows, verification, and retention/prune helpers
+• **Monitoring:** Prometheus, Grafana, Alertmanager, exporters, and an operator web dashboard
+• **Security and maintenance:** hardening checks, scans, cleanup/health jobs, and reporting
+• **Control plane:** an authenticated local API used by the web dashboard and by `spectre-mcp`
 
 Use the `spectre` dispatcher as the source of truth for what can run. Do not run scripts directly unless a doc explicitly says so; scheduled and manual jobs should go through:
 
@@ -73,9 +73,9 @@ Use the `spectre` dispatcher as the source of truth for what can run. Do not run
 
 > [!IMPORTANT]
 > **Runtime state is authoritative.** This README describes the project, but your host may differ. Before trusting a schedule, timer, or action, verify with:
-> - `spectre actions list` / `spectre actions verify` (registered jobs and host/registry consistency)
-> - `crontab -l` (user cron)
-> - `systemctl list-timers --all` and `systemctl --user list-timers --all` (system/user timers)
+> • `spectre actions list` / `spectre actions verify` (registered jobs and host/registry consistency)
+> • `crontab -l` (user cron)
+> • `systemctl list-timers --all` and `systemctl --user list-timers --all` (system/user timers)
 
 ---
 
@@ -249,8 +249,8 @@ spectre run backups/backup-all
 This table shows common jobs and their `spectre run` targets. It is **not a guarantee** that these jobs are enabled on your host.
 
 Rules:
-- Each job should have **one** scheduler path (cron *or* systemd timer), not both.
-- Confirm actual schedules with `crontab -l`, `systemctl list-timers --all`, `systemctl --user list-timers --all`, and `spectre actions verify`.
+• Each job should have **one** scheduler path (cron *or* systemd timer), not both.
+• Confirm actual schedules with `crontab -l`, `systemctl list-timers --all`, `systemctl --user list-timers --all`, and `spectre actions verify`.
 
 | Typical job | `spectre run` target | Notes |
 |---|---|---|
@@ -422,10 +422,10 @@ PY
 
 Spectre Suite includes an authenticated local HTTP API (FastAPI + Uvicorn) that exposes dispatch jobs, workflows, schedules, configuration, and monitoring.
 
-- **Default bind:** `127.0.0.1:8106` (local only)
-- **Auth:** `X-API-Key` (or configured API key mechanism; see `docs/API.md`)
-- **Purpose:** control plane for the web dashboard and for the standalone [`spectre-mcp`](https://github.com/bigwalkdoe/spectre-mcp) server
-- **MCP:** this repo does **not** ship an embedded MCP server (removed in 1.2.0). Use `spectre-mcp` for MCP clients.
+• **Default bind:** `127.0.0.1:8106` (local only)
+• **Auth:** `X-API-Key` (or configured API key mechanism; see `docs/API.md`)
+• **Purpose:** control plane for the web dashboard and for the standalone [`spectre-mcp`](https://github.com/bigwalkdoe/spectre-mcp) server
+• **MCP:** this repo does **not** ship an embedded MCP server (removed in 1.2.0). Use `spectre-mcp` for MCP clients.
 
 Run as your normal user (not root). Sudo jobs are refused with HTTP 403 unless the process is root and `SPECTRE_MCP_ALLOW_SUDO=1` is set.
 
@@ -464,7 +464,7 @@ proprietary license.
 
 ## License
 
-Evaluate locally. For supported/production use, get a [Spectre Suite license](https://arcvanti-devtools.fly.dev/catalog/spectre-suite.html) — or get the [Bundle](https://arcvanti-devtools.fly.dev/catalog/) for all tools.
+Evaluate locally. For supported/production use, get a [Spectre Suite license](https://arcvanti-devtools.fly.dev/catalog/spectre-suite.html): or get the [Bundle](https://arcvanti-devtools.fly.dev/catalog/) for all tools.
 
 ### Activate a license
 
