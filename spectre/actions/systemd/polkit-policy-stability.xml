@@ -14,6 +14,5 @@
       <allow_inactive>no</allow_inactive>
       <allow_active>no</allow_active>
     </defaults>
-    <annotate key="org.freedesktop.policykit.exec.path" type="str">/usr/local/libexec/spectre-stability-privileged</annotate>
   </action>
 </policyconfig>

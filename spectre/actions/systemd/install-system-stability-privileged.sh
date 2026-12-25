@@ -3,11 +3,12 @@
 # Must be run as root.
 set -euo pipefail
 
-HELPER_SRC="/home/deon/dev/github/spectre-suite/spectre/actions/systemd/spectre-stability-privileged.sh"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HELPER_SRC="$SCRIPT_DIR/spectre-stability-privileged.sh"
 HELPER_DST="/usr/local/libexec/spectre-stability-privileged"
-POLICY_SRC="/home/deon/dev/github/spectre-suite/spectre/actions/systemd/polkit-policy-stability.xml"
+POLICY_SRC="$SCRIPT_DIR/polkit-policy-stability.xml"
 POLICY_DST="/usr/share/polkit-1/actions/org.spectre.stability.policy"
-RULE_SRC="/home/deon/dev/github/spectre-suite/spectre/actions/systemd/polkit-rule-spectre-stability.js"
+RULE_SRC="$SCRIPT_DIR/polkit-rule-spectre-stability.js"
 RULE_DST="/etc/polkit-1/rules.d/99-spectre-stability.rules"
 GROUP="spectre"
 ALLOWLIST_DST="/etc/spectre-stability/allowlist.conf"
