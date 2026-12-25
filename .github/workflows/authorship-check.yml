@@ -31,17 +31,27 @@ jobs:
           fi
 
           bad=0
-          # Authors must all be the repository owner (allow both historical and current identity)
+          # Authors must all be the repository owner (allow both historical and current identity).
+          # Match on the email (the true account identifier) so GitHub-generated merge
+          # commits, whose display name differs ("Doe"), still pass when the email is the
+          # owner's noreply address.
+          allowed_emails=(
+            "owner@example.com"
+            "132009230+bigwalkdoe@users.noreply.github.com"
+            "bigwalkdoe@gmail.com"
+          )
           while IFS= read -r author; do
             [ -z "$author" ] && continue
-            case "$author" in
-              "owner <owner@example.com>"|"bigwalkdoe <132009230+bigwalkdoe@users.noreply.github.com>"|"bigwalkdoe <bigwalkdoe@gmail.com>"|"BWD <132009230+bigwalkdoe@users.noreply.github.com>")
-                ;;
-              *)
-                echo "Forbidden author: $author"
-                bad=1
-                ;;
-            esac
+            email="${author##*<}"
+            email="${email%>}"
+            ok=0
+            for allowed in "${allowed_emails[@]}"; do
+              if [ "$email" = "$allowed" ]; then ok=1; break; fi
+            done
+            if [ "$ok" -ne 1 ]; then
+              echo "Forbidden author: $author"
+              bad=1
+            fi
           done < <(git log --format='%an <%ae>' "$range")
 
           # No co-author or AI attribution trailers in messages
