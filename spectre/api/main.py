@@ -141,6 +141,9 @@ def _get_service_bus() -> ServiceBus:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan handler."""
+    from spectre.license import check as check_license
+
+    check_license()
     init_db()
     yield
 

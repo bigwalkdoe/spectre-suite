@@ -73,6 +73,55 @@ class TestValidatePlan(unittest.TestCase):
         self.assertTrue(all(s["auto_applicable"] for s in out))
 
 
+class TestCommandSafety(unittest.TestCase):
+    """The allow-list must validate the whole command, not just a prefix."""
+
+    def test_shell_operator_payloads_are_rejected(self):
+        payloads = [
+            "echo ok; id",
+            "echo ok && id",
+            "echo ok || id",
+            "echo ok | id",
+            "echo ok > /tmp/out",
+            "echo ok < /etc/passwd",
+            "echo $(id)",
+            "echo `id`",
+            "echo ok\nid",
+            "systemctl restart prometheus; id",
+            "truncate -s 0 /tmp/x && id",
+            "journalctl -u prometheus --no-pager | id",
+        ]
+        for payload in payloads:
+            with self.subTest(payload=payload):
+                self.assertFalse(ml_fix_engine.command_is_allowed(payload))
+
+    def test_legitimate_commands_are_allowed(self):
+        for command in [
+            "systemctl restart prometheus",
+            "systemctl reload grafana",
+            "docker restart redis-exporter",
+            "logrotate -f /etc/logrotate.conf",
+            "truncate -s 0 /var/log/app.log",
+            "journalctl -u prometheus --no-pager",
+        ]:
+            with self.subTest(command=command):
+                self.assertTrue(ml_fix_engine.command_is_allowed(command))
+
+    def test_run_command_executes_argv_without_shell(self):
+        with mock.patch.object(ml_fix_engine.subprocess, "run") as run:
+            run.return_value = mock.Mock(returncode=0, stdout="ok", stderr="")
+            out = ml_fix_engine.run_command("echo hello")
+        self.assertEqual(run.call_args.args[0], ["echo", "hello"])
+        self.assertIs(run.call_args.kwargs.get("shell", False), False)
+        self.assertEqual(out["returncode"], 0)
+
+    def test_run_command_refuses_disallowed_command(self):
+        with mock.patch.object(ml_fix_engine.subprocess, "run") as run:
+            out = ml_fix_engine.run_command("echo ok; id")
+        run.assert_not_called()
+        self.assertNotEqual(out["returncode"], 0)
+
+
 class TestSanitize(unittest.TestCase):
     def test_numpy_bool(self):
         self.assertIsInstance(anomaly_detector.sanitize(__import__("numpy").bool_(True)), bool)

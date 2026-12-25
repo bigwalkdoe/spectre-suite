@@ -43,6 +43,9 @@ class SpectreDaemon:
 
     def start(self) -> None:
         """Start the daemon using Kernel lifecycle."""
+        from spectre.license import check as check_license
+
+        check_license()
         logger.info("Spectre daemon starting...")
         init_db()
 
