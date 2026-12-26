@@ -90,7 +90,9 @@ def _verify_offline(token: str, product: str) -> bool:
         return False
 
     now = int(time.time())
-    if "exp" in claims and claims["exp"] is not None and claims["exp"] <= now:
+    # Offline validity boundary = earliest of exp and offline_until (SDK parity).
+    bounds = [v for v in (claims.get("exp"), claims.get("offline_until")) if v is not None]
+    if bounds and min(bounds) <= now:
         return False
     if "nbf" in claims and claims["nbf"] is not None and claims["nbf"] > now:
         return False
